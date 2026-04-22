@@ -17,3 +17,7 @@ docs/adr/         — Architecture Decision Records (currently empty)
 
 - **ADRs** live in `docs/adr/`. Add one when making a significant architectural decision. Use the format `docs/adr/NNN-short-title.md`.
 - **Custom skills** for Claude Code go in `.claude/skills/`. Each skill is a markdown file describing a repeatable task the agent should know how to perform.
+
+## Rules
+
+- All named constants must be imported from a single shared constants file. Never inline a numeric or boolean literal where a named constant exists or should exist.
