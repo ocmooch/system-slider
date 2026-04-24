@@ -22,7 +22,7 @@ Every spike must have all five elements before a session begins:
 
 ### Pre-build declaration (mandatory before any code is written)
 
-State all of the following before generating the artifact:
+Use `pre-build-template.md` as the working document for this gate. State all of the following before generating the artifact:
 
 - Component ID and name
 - Defined input
@@ -35,7 +35,7 @@ The declaration is a commitment. If scope needs to change mid-spike, stop and re
 
 ### Post-build summary (mandatory after artifact is evaluated)
 
-Record all of the following at spike close:
+Use `post-build-template.md` as the working document for this gate. Record all of the following at spike close:
 
 - Confirmed feel values (if feel-dependent) → append to `.claude/skills/artifact-standards/feel-values.md`
 - Documented outcome (1–2 sentences)
