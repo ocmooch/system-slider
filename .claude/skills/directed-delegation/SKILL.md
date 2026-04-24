@@ -1,6 +1,8 @@
 # Directed Delegation (DD)
 
-A protocol for AI-assisted component work where the user delegates implementation to the agent but retains decision authority at genuine choice points.
+Decision-escalation protocol for human-AI design collaboration. Defines when Claude should proceed unilaterally vs. surface a choice point. Adapted from human-in-the-loop interaction patterns where a human supervisor retains authority over high-consequence decisions while delegating execution of well-defined sub-tasks.
+
+In plan-mode terms: DD runs plan mode continuously at the decision level, not just at the task level — every genuine branch point within a session is a mini approval gate.
 
 All S and U sessions run under DD by default unless explicitly changed.
 
