@@ -330,23 +330,7 @@ Parallel workstream. UI built against hardcoded responses first.
 
 ## Development Order
 
-1. Scaffold Next.js + Docker + Vercel link
-2. Define constants file and example JSON responses (S1) ← *complete*
-3. Design state shape — dedicated session (S2) ← *complete*
-4. **Scroll engine spike — first real build target (U1)** ← *functionally complete, pending formal closure*
-5. Slider chrome spike (U2)
-6. Entry rendering spike against hardcoded data (U3)
-7. **MDS assembly and verification**
-8. Input & confirmation flow (U4)
-9. Menu & anchor thumbnail (U5)
-10. Wire up Wikimedia image lookup via fetchEntryImage adapter (S4)
-11. Wire up Call 1 and Call 2 API routes (A1, A2)
-12. Prompt engineering iteration
-13. Wire up Call 3 with request queue (A3, S3)
-14. Star field canvas (U6)
-15. Mobile testing pass
-16. Performance audit
-17. Demo polish pass
+See `docs/roadmap.md` for the full phase-by-phase sequence and current position.
 
 ---
 
