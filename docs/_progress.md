@@ -1,0 +1,385 @@
+# system-slider — Development Progress
+
+*Living document. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. Keep entries brief.*
+
+**Statuses:** `not started` · `in design` · `spike complete` · `built` · `integrated` · `verified`
+
+---
+
+## Minimum Demonstrable Slice (MDS)
+
+The first real build target. Everything else is an enhancement layer on top of this.
+
+**Scope:**
+- 5 hardcoded entries from the Bicycle example JSON, conforming to spec schema
+- Horizontal scroll on desktop, vertical on portrait mobile
+- Momentum deceleration and snap-to-center on scroll resolution
+- Scale-by-proximity: active entry large, neighbors visibly recessed
+- Entry labels visible
+- Slider chrome present and bidirectionally synced to scroll position
+- Anchor thumbnail visible in corner — static, not yet interactive
+- Scroll bounds correct — no hard cutoff before first or last entry
+
+**Explicitly excluded from MDS:** images, facts panel, menu, API calls, star field, full entry count
+
+**Exit condition:** A person can scroll through all 5 entries with natural momentum, watch them snap to center, observe scale-by-proximity, and drag the slider chrome to jump between entries. It feels like the app.
+
+**Status:** `not started`
+
+---
+
+## Vertical Slice Protocol
+
+Every spike session follows this shape:
+
+1. **Defined input** — hardcoded, stable, not dependent on anything else being built
+2. **Isolated scope** — one mechanism only, no app scaffolding around it
+3. **Clear exit condition** — a specific observable behavior that means the spike is done
+4. **Documented outcome** — one or two sentences: what was decided, what the I/O looks like, any surprises
+5. **Integration note** — what this spike expects from and exposes to adjacent components
+
+**Feel-dependent spikes** include a scoped tuning panel. The panel is organized into blocks: a current-spike block (expanded by default, owns only this spike's feel values) and inherited blocks for prior spikes (collapsed by default, accessible but deprioritized). Structural boundary conditions are tested via the fixture controls (array size slider, anchor position stepper), not the feel value rows. See `.claude/skills/artifact-standards/tuning-panel.md` for full structure and behavior.
+
+---
+
+## UX / UI Components
+
+Components the user sees and touches. Consumers of the logical architecture layer.
+
+---
+
+### U1 — Scroll Engine
+The load-bearing piece. Must be stable before any other UI work proceeds.
+
+**Scope:** Position math, bounds, momentum deceleration, snap-to-center calculation, event handling, orientation switching (horizontal ↔ vertical), parallax offset exposure for star field
+
+**Adapter boundary:** Wrap behind `useSliderScroll` hook. No component imports scroll logic directly.
+
+**Hardcoded test input:** 5-entry array with fixed positions
+
+**Exit condition:** 5 cards snap correctly with momentum on desktop and portrait mobile. Bounds don't cut off first or last entry.
+
+**Dependencies:** None — first spike
+
+**Status:** `spike complete`
+
+**Session notes:** Scroll engine spike complete. Animation loop runs in two explicit modes — momentum (velocity-driven deceleration) and lerp (snap resolution) — with all input sources (touch drag, mouse drag, wheel/trackpad) feeding through the loop rather than writing position directly. This resolved two bugs: a chrome drag animation bypass (position written outside the loop) and a wheel/trackpad rubber-band effect (competing writes during lerp). Friction split into two independent values after a single compromise value proved unable to satisfy both input methods. Final tuning: drag friction 0.94, wheel friction 0.86, snap lerp 0.07, velocity cap 60, scale falloff 0.48, opacity falloff 0.60. Orientation switching excluded from spike by design — addressed at integration. Adapter boundary confirmed: `useSliderScroll` hook exposes `{ currentIndex, offset, handlers }`. All consumers go through the hook; no component imports scroll logic directly.
+
+---
+
+### U2 — Slider Chrome
+Draggable track UI. Bidirectionally synced to scroll position.
+
+**Scope:** Track rendering, draggable control point, click-to-jump, snap-obedient behavior, orientation-aware positioning (bottom on desktop, right edge on portrait)
+
+**Adapter boundary:** Consumes `useSliderScroll` only — no direct scroll logic
+
+**Hardcoded test input:** Current index and entry count from U1 testbed
+
+**Exit condition:** Dragging chrome moves scroll position; scrolling moves chrome. Both snap correctly.
+
+**Dependencies:** U1 scroll engine stable
+
+**Status:** `spike complete`
+
+**Session notes:** Spike artifact built and evaluated. Coupled drag behavior confirmed (B — chrome and scroll move together during drag; snap resolves on release). Circular thumb confirmed (artifact standards supersede pre-standards pill decision). Chrome position derived from `currentIndex` at render time — no separate chrome position in state. Chrome lerp applied continuously in the animation loop, not only on snap resolution — thumb smoothly tracks rapid stage scroll without teleporting between index steps. Confirmed feel values: chrome lerp 0.12, drag sensitivity 1.0 (fixed constant — values other than 1.0 produce mismatch between drag distance and thumb position; removed from tuning panel at next artifact generation). Provisional adapter contract: `useSliderScroll` exposes `{ currentIndex, offset, handlers }`; chrome consumes `currentIndex` (state, drives re-render) and `handlers` for chrome drag events. Orientation switching excluded from spike by design — addressed at integration. Omission: pre-build declaration skipped — spike predated the Spike Session Gates protocol; values logged retroactively. Significant artifact and protocol work completed this session — see `.claude/skills/artifact-standards/` and `docs/decisions/implementation-calls.md` for full record.
+
+---
+
+### U3 — Entry Rendering
+Visual presentation of a single entry.
+
+**Scope:** Image display, label, scale-by-proximity effect (active entry large, neighbors recessed), facts panel open/close, image-scales-down transition when facts open, loading placeholders
+
+**Hardcoded test input:** Single entry object from Bicycle example JSON
+
+**Exit condition:** Active entry renders large and centered. Neighbors visibly recessed. Facts panel opens/closes with smooth image scale transition.
+
+**Dependencies:** U1 scroll engine (for proximity index), hardcoded example JSON (L1)
+
+**Status:** `not started`
+
+**Session notes:** —
+
+---
+
+### U4 — Input & Confirmation Flow
+The intake screen. Fully isolated from spectrum view.
+
+**Scope:** Text input field, Call 1 validation trigger, silent correction handling, ambiguity UI (1–2 guesses), confirmation step ("Let's build a system around X — ready?"), shared UI surface with two display modes
+
+**Hardcoded test input:** Pre-set strings covering clean input, misspelling, and ambiguous input cases
+
+**Exit condition:** All three input cases flow correctly to confirmation step. Call 2 does not fire until confirmation.
+
+**Dependencies:** A1 Call 1 API route (or mocked response for UI spike)
+
+**Status:** `not started`
+
+**Session notes:** —
+
+---
+
+### U5 — Menu & Anchor Thumbnail
+Thumbnail trigger, menu overlay, and all menu actions.
+
+**Scope:** Fixed-corner anchor thumbnail, menu open/close, all 5 menu actions (re-prompt, re-frame, return to anchor, show/hide facts, reset), re-frame sub-flow, framing history drawer (capped at `MAX_FRAMING_HISTORY`)
+
+**Hardcoded test input:** Static anchor thumbnail value (`🚲`), hardcoded framing history entries
+
+**Exit condition:** All menu actions fire and produce correct state changes. Framing history navigable. Return to anchor scrolls correctly.
+
+**Dependencies:** U1 scroll engine (return to anchor), S2 state management (menu state, framing history)
+
+**Status:** `not started`
+
+**Session notes:** —
+
+---
+
+### U6 — Star Field Canvas
+Parallax background. Working well from POC. Low priority — built last.
+
+**Scope:** Canvas star rendering, `STAR_LAYERS` depth layers, parallax offset driven by scroll delta, `ENABLE_STAR_FIELD` toggle
+
+**Hardcoded test input:** Simulated scroll delta values
+
+**Exit condition:** Stars move at subtly different rates by layer. Effect suggests travel, not scrolling. Cleanly disabled via constant.
+
+**Dependencies:** U1 scroll engine (scroll delta exposure)
+
+**Status:** `not started` *(defer until MDS is verified)*
+
+**Session notes:** —
+
+---
+
+## Logical Architecture Components
+
+What runs underneath. Defines the interfaces that UI components consume.
+
+---
+
+### S1 — Constants & Schema [DD]
+Foundation layer. Define once, reference everywhere.
+
+**Scope:** All named constants in single file; TypeScript interfaces for Call 2 and Call 3 response schemas; hardcoded example JSON responses (Bicycle, Observable Universe, Democracy) conforming fully to schema
+
+**Note on ENTRY_COUNT:** Functions as a default and maximum cap. Actual entry count on any render is `entries.length` from Call 2 response — never assumed to be fixed. All components derive length dynamically from state.
+
+**Exit condition:** 3 fully conforming example JSON responses exist. All constants defined. Schema interfaces exported and importable.
+
+**Dependencies:** None — define first
+
+**Status:** `spike complete`
+
+**Session notes:** Constants file and TypeScript interfaces drafted and reviewed. All constants from spec accounted for. `ANCHOR_DEFAULT_POSITION` excluded as a constant by design — dynamic midpoint, computed as `Math.round(entries.length / 2)`, noted in file as a comment. `LoadingState` union type (`idle | requested | loaded | error`) added to cover the per-entry state machine — present in spec but absent from initial schema draft. `SortOption` body left as stub with graceful fallback required at any handler that consumes it. Three example JSON responses complete and conforming. `_label` dev-only key present in example JSON — strip before any component consumes this data.
+
+---
+
+### S2 — State Management
+Global app state. Design before any component work.
+
+**Scope:** State shape design using native `useReducer` + `useContext`; slices for input, spectrum, entries, framingHistory, ui; key invariants enforced
+
+**Adapter boundary:** Wrap behind `useAppState` hook. No component calls `useContext` directly. If Zustand becomes necessary, swap happens in one place.
+
+**Note on scroll position:** Kept in `useRef` (no re-renders on every frame). Promoted to state only when snap resolves to a new index.
+
+**Exit condition:** State shape documented and agreed. Hook interface defined. Ready to wire into components.
+
+**Dependencies:** S1 constants and schema
+
+**Status:** `spike complete`
+
+**Session notes:** Full state shape designed and agreed across all five slices: `input`, `spectrum`, `entries`, `framingHistory`, `ui`. Key outcomes: `surfaceMode` lives in `input` not `ui`; `spectrum.loadingStatus` lives in `spectrum`; `factsCache` is a flat record keyed by `"entryId:framingId"`; `entryStates` is a dictionary keyed by `entry.id`; `framingId` generated via `crypto.randomUUID()`; `FramingEntry` includes `spectrumSnapshot` to enable full spectrum restoration on framing switch; `sliderPosition` removed from `ui` state — lives in `useRef` inside `useSliderScroll`, consistent with scroll position pattern. Hook interface: `const { state, dispatch } = useAppState()` — no component calls `useContext` directly.
+
+---
+
+### S3 — Request Queue
+Facts-on-demand loading. Highest-risk implementation detail.
+
+**Scope:** Per-entry state machine (idle → requested → loaded / error), cache-check-before-enqueue, deduplication, priority ordering by proximity to current position, serial processing, reorderability on scroll
+
+**Exit condition:** Rapid scroll through entries triggers batched facts requests in correct priority order. No duplicate requests. Cached entries never re-fetched.
+
+**Dependencies:** S2 state management, A3 Call 3 API route
+
+**Status:** `not started`
+
+**Session notes:** —
+
+---
+
+### S4 — Image Sourcing
+Wikimedia lookup with abstracted interface.
+
+**Scope:** `fetchEntryImage(searchTerm)` adapter function, Wikimedia Commons API query, first usable result selection, fallback to emoji or styled label
+
+**Adapter boundary:** All image source logic behind single `fetchEntryImage` interface. Swapping to generative API requires changes in one file only.
+
+**Exit condition:** Given a `search_term` string, returns a usable image URL or fallback value. Tested against sample `search_term` values from example JSON.
+
+**Dependencies:** S1 schema (search_term field)
+
+**Status:** `not started`
+
+**Session notes:** —
+
+---
+
+### S5 — Server-side Cache
+In-memory cache for Call 2 responses.
+
+**Scope:** `cache.get` / `cache.set` interface, `CACHE_MAX_SIZE` cap, eviction policy
+
+**Adapter boundary:** Cache logic behind simple interface. Redis/Upstash swap requires changes in one file only.
+
+**Note:** Dies on every Vercel deploy — expected behavior for demo. Document in project space.
+
+**Exit condition:** Repeated calls for same concept + framing hit cache, not API.
+
+**Dependencies:** A2 Call 2 API route
+
+**Status:** `not started`
+
+**Session notes:** —
+
+---
+
+## AI / API Routes
+
+Server-side only. API key never in client bundle.
+
+---
+
+### A1 — Call 1: Pre-flight Validation
+**Scope:** Input normalization, correction, ambiguity detection
+**Returns:** `{ valid, corrected_input, suggestions? }`
+**Status:** `not started`
+**Session notes:** —
+
+---
+
+### A2 — Call 2: Spectrum Generation
+**Scope:** Full spectrum generation for validated concept + framing; self-validation prompt behavior; anchor facts included; JSON schema compliance
+**Model:** claude-sonnet-4-20250514
+**Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
+**Status:** `not started`
+**Session notes:** —
+
+---
+
+### A3 — Call 3: Facts on Demand
+**Scope:** Batch facts retrieval for settled entry ± 1; cache check before firing
+**Returns:** `{ results: Array<{ id, facts }> }`
+**Status:** `not started`
+**Session notes:** —
+
+---
+
+## Prompt Engineering
+
+Parallel workstream. UI built against hardcoded responses first.
+
+| Concern | Status | Notes |
+|---|---|---|
+| Spectrum quality and coherence | `not started` | — |
+| Self-validation behavior | `not started` | — |
+| Schema compliance consistency | `not started` | — |
+| Context-aware search_term quality | `not started` | — |
+| Wikimedia hit rate for search_terms | `not started` | — |
+| Token profiling for MAX_TOKENS_SPECTRUM | `not started` | — |
+| Edge cases (abstract, extreme, absurd) | `not started` | — |
+
+---
+
+## Outstanding Flagged Work
+
+### Resolve before or during first spike
+
+**Scroll library decision** — evaluate during scroll engine spike. Native implementation first; document I/O before considering library swap.
+
+**State shape design** — dedicated Session 2 required before any component work. Design against native useReducer first.
+
+**Prompt engineering (parallel workstream)** — UI built against hardcoded responses first. Key concerns: self-validation, two-tier axis principle, context-aware search terms, anchor facts in Call 2, token profiling for `MAX_TOKENS_SPECTRUM`.
+
+**Request management / state machine** — priority queue design, cache-check-before-enqueue, serial processing, deduplication. Highest-risk implementation detail.
+
+### Design now, build later
+
+**Axis sort feature** — fully specified and deferred to post-MDS. Schema shape for `sort_options` to be designed when scoped.
+
+**Persistent warm cache** — in-memory for MVP; abstract interface already defined for easy swap to Redis / Upstash.
+
+**Image sourcing evolution** — `fetchEntryImage` adapter defined now. Generative API as future fill-in.
+
+**Facts collapsibility** — "Read more" expansion deferred to post-MVP. Facts field value is stable; only rendering component needs updating when added.
+
+### Watch closely
+
+**Mobile scroll feel** — test on real devices early. iOS and Android differ significantly.
+
+**Star field performance** — test on mid-range Android. `ENABLE_STAR_FIELD` must cleanly disable.
+
+**Token budget** — profile Call 2 usage in early prompt iterations. Monitor for rate limit exposure.
+
+**In-memory cache cold-start** — dies on every Vercel deploy. Expected for demo; document it.
+
+---
+
+## Development Order
+
+1. Scaffold Next.js + Docker + Vercel link
+2. Define constants file and example JSON responses (S1) ← *complete*
+3. Design state shape — dedicated session (S2) ← *complete*
+4. **Scroll engine spike — first real build target (U1)** ← *functionally complete, pending formal closure*
+5. Slider chrome spike (U2)
+6. Entry rendering spike against hardcoded data (U3)
+7. **MDS assembly and verification**
+8. Input & confirmation flow (U4)
+9. Menu & anchor thumbnail (U5)
+10. Wire up Wikimedia image lookup via fetchEntryImage adapter (S4)
+11. Wire up Call 1 and Call 2 API routes (A1, A2)
+12. Prompt engineering iteration
+13. Wire up Call 3 with request queue (A3, S3)
+14. Star field canvas (U6)
+15. Mobile testing pass
+16. Performance audit
+17. Demo polish pass
+
+---
+
+## Adapter Contracts
+
+*Verified adapter contracts are promoted here from session notes above once a component reaches `verified` status. Provisional contracts remain in session notes until promotion. See `docs/architecture.md` — Adapter Contracts for lifecycle rules.*
+
+*(No verified contracts yet.)*
+
+---
+
+## Decisions Log
+
+> **Superseded.** Architectural decisions from this table have been migrated to `docs/adr/` (ADRs 001–011).
+
+*Append-only. Record architectural decisions and the reasoning behind them.*
+
+| Decision | Rationale | Date |
+|---|---|---|
+| Adapter pattern for scroll, state, image sourcing, cache | Isolates external dependency risk; swap requires changes in one file | — |
+| Native useReducer + useContext before Zustand | Keeps dependency count low; Zustand drop-in available if native becomes unwieldy | — |
+| Scroll position in useRef, not state | Prevents re-renders on every scroll frame; promoted to state only on snap resolution | — |
+| ENTRY_COUNT is cap/default, not fixed output | Claude determines appropriate spectrum length; components derive count from entries.length | — |
+| MDS uses 5 entries | 3 too few to feel like traversal; 5 gives full neighbor context and demonstrates scale-by-proximity | — |
+| POC treated as throwaway | Always intended as exploratory; product intuition extracted, no technical lessons carried forward | — |
+| system string is short noun phrase only | Axis field carries precision; system is the user-facing label. Avoids redundancy and display formatting issues | DD Session 1 |
+| Facts are axis- and framing-aware | Facts reflect the active lens, not general trivia. Cache key must be entryId + framingId | DD Session 1 |
+| Facts length capped at one sentence (MVP) | Renderable without truncation logic; collapsible "Read more" deferred to post-MVP rendering enhancement | DD Session 1 |
+| reframe_suggestions are affordances not constraints | UI must always accept free-text reframe input; Claude suggestions are selectable options only | DD Session 1 |
+| Axis sort feature deferred to post-MDS | Touches schema, prompt, and scroll engine; well-specified but blocked until base schema is stress-tested | DD Session 1 |
+| Two-tier axis principle | Default axis orients; reframe suggestions surprise. Encoded in Call 2 prompt at A2 stage | DD Session 1 |
+| Stale artifact policy | Artifacts are static snapshots; re-engaging a prior spike requires fresh generation from current `.claude/skills/artifact-standards/` values | U2 session |
+| Fixture state reset (not full reload) on fixture control change | State reset sufficient for development evaluation; full reload available via Refresh button by choice | U2 session |
+| Anchor position tester-controlled, not derived from midpoint | Enables testing of extreme and off-center placements; midpoint was a default convenience, not a requirement | U2 session |
+
+<!-- EOF: docs/_progress.md | Last updated: 2026-04-29 -->

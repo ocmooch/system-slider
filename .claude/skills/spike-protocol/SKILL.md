@@ -47,7 +47,7 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 - Integration note
 - Adapter contract status:
   - **Provisional** → record in `docs/_progress.md` session notes
-  - **Verified** → auto-promote to spec Adapter Contracts section; alert user at promotion
+  - **Verified** → auto-promote to `docs/architecture.md` Adapter Contracts section; alert user at promotion
 - Non-obvious implementation calls → append to `docs/decisions/implementation-calls.md` under component ID
 - ADR-worthy decisions → create `docs/adr/NNN-short-title.md`
 
@@ -97,5 +97,5 @@ A spike session is complete when:
 3. The post-build summary (post-build-template.md) has been completed inline in chat
 4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
 5. All non-obvious implementation calls are appended to `docs/decisions/implementation-calls.md` under the component ID
-6. The adapter contract is recorded in `docs/_progress.md` session notes (provisional) or promoted to spec (verified)
+6. The adapter contract is recorded in `docs/_progress.md` session notes (provisional) or promoted to `docs/architecture.md` (verified)
 7. Any ADR-worthy decisions are filed to `docs/adr/NNN-short-title.md`
