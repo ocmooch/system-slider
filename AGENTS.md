@@ -20,7 +20,8 @@ This file provides guidance to Claude Code (claude.ai/code) and other AI coding 
 .claude/skills/artifact-standards/   — shared scaffold references (CSS, components, fixture, feel values, tuning panel)
 docs/adr/                            — Architecture Decision Records
 docs/decisions/                      — session-level implementation calls log
-docs/architecture.md                 — adapter pattern, API design, state, scroll, constants, contracts, integration debugging
+docs/architecture.md                 — adapter pattern, design vision, state, scroll, constants, adapter contracts (always in context)
+docs/architecture/api.md             — API calls, JSON schema, image sourcing, loading strategy (consult during A and S3/S4 sessions)
 docs/_progress.md                    — living component tracking (statuses, session notes, provisional adapter contracts)
 docs/roadmap.md                      — phase-by-phase development sequence and current position
 ```
