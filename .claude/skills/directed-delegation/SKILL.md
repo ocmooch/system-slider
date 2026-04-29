@@ -1,6 +1,6 @@
 ---
 name: directed-delegation
-description: Decision-escalation protocol for S and U component sessions (UX/UI components U1–U6; logical architecture components S1–S5). Applies by default to any session working through a named component slice from the development order. Escalates genuine branch points as multiple-choice gates; delegates and logs deterministic calls. A sessions run outside DD by default.
+description: Decision-escalation protocol for S and U component sessions (UX/UI components U1–U6; logical architecture components S1–S5). Applies by default to any session working through a named component slice from the development order, or when a component ID (U1–U6, S1–S5) is named or clearly implied. Escalates genuine branch points as multiple-choice gates; delegates and logs deterministic calls. A sessions run outside DD by default.
 ---
 
 Decision-escalation protocol for human-AI design collaboration. Defines when Claude should proceed unilaterally vs. surface a choice point. Adapted from human-in-the-loop interaction patterns where a human supervisor retains authority over high-consequence decisions while delegating execution of well-defined sub-tasks.
@@ -70,4 +70,11 @@ ADR threshold: architectural, lasting consequences for future contributors, reas
 
 ## Exit condition
 
-Session is complete when: (1) all component slices have been approved by the user, (2) no open decision points remain unresolved, (3) all non-obvious decisions from this session are appended to `docs/decisions/implementation-calls.md` under the component ID, and (4) any decisions meeting ADR threshold are filed to `docs/adr/`. Early exit (incomplete slice work) still requires steps 3 and 4 before closing.
+Session is complete when:
+1. All worked component slices have been explicitly approved by the user in this session
+2. No escalated decision points remain unresolved (all gates answered or deferred with user acknowledgment)
+3. All non-obvious decisions from this session are appended to `docs/decisions/implementation-calls.md` under a header matching the component ID (e.g., `## U3`)
+4. Any decisions meeting ADR threshold are filed to `docs/adr/NNN-short-title.md`
+5. If DD was suspended mid-session, steps 3 and 4 still apply to decisions made before suspension
+
+Early exit (incomplete slice work) still requires steps 3–5 before closing.
