@@ -1,6 +1,6 @@
 ---
 name: git-flow
-description: Branching and merge workflow for system-slider. Auto-invokes for any git operation involving branching, PRs, or merges. Defines the canonical promotion path: feature → dev → main.
+description: Branching and merge workflow for system-slider. Auto-invokes for any git operation involving branching, pushing a feature branch to remote, PRs, or merges. Defines the canonical promotion path: feature → dev → main.
 ---
 
 Canonical git workflow for system-slider. Applies to all branching, PR, and merge operations. Supersedes any memory-based guidance on git process.
@@ -40,10 +40,14 @@ git checkout -b feature/<name>
 ### Finishing work
 
 1. Commit changes on the feature branch
-2. Push feature branch to remote: `git push origin feature/<name>`
-3. Open PR targeting `dev`
-4. After merge: pull `dev` locally, confirm it looks right
-5. When ready to promote: open a second PR from `dev` → `main`
+2. **Validate before promoting** — run any applicable tests or evaluations on the feature branch before opening a PR:
+   - For skill changes: run `/skill-eval <skill-name>` and resolve all high-severity gaps
+   - For artifact changes: open the artifact in a browser and verify the golden path
+   - Do not open a PR until validation is complete
+3. Push feature branch to remote: `git push origin feature/<name>`
+4. Open PR targeting `dev`
+5. After merge: pull `dev` locally, confirm it looks right
+6. When ready to promote: open a second PR from `dev` → `main`
 
 ### Syncing after a merge
 
@@ -70,4 +74,8 @@ gh pr create --base main --head dev --title "<title>"
 
 ## Exit condition
 
-A git operation is complete when the target branch (dev or main) has been updated on remote and the working tree is on the correct branch for the next intended task.
+A git workflow operation is complete when:
+1. Validation was completed on the feature branch before the PR was opened (skill-eval for skill changes; browser verification for artifact changes)
+2. The PR targeted `dev`, not `main`
+3. The feature branch has been merged and the target branch is updated on remote
+4. The local working tree is checked out to `dev` (or `main` if this was a `dev` → `main` promotion)
