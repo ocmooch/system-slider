@@ -365,5 +365,3 @@ See `docs/roadmap.md` for the full phase-by-phase sequence and current position.
 | Stale artifact policy | Artifacts are static snapshots; re-engaging a prior spike requires fresh generation from current `.claude/skills/artifact-standards/` values | U2 session |
 | Fixture state reset (not full reload) on fixture control change | State reset sufficient for development evaluation; full reload available via Refresh button by choice | U2 session |
 | Anchor position tester-controlled, not derived from midpoint | Enables testing of extreme and off-center placements; midpoint was a default convenience, not a requirement | U2 session |
-
-<!-- EOF: docs/_progress.md | Last updated: 2026-04-29 -->
