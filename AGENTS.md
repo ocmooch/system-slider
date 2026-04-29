@@ -19,9 +19,17 @@ This file provides guidance to Claude Code (claude.ai/code) and other AI coding 
 ```
 .claude/skills/artifact-standards/   — shared scaffold references (CSS, components, fixture, feel values, tuning panel)
 docs/adr/                            — Architecture Decision Records
+docs/decisions/                      — session-level implementation calls log
+docs/architecture.md                 — adapter pattern, API design, state, scroll, constants, contracts, integration debugging
+docs/_progress.md                    — living component tracking (statuses, session notes, provisional adapter contracts)
+docs/roadmap.md                      — phase-by-phase development sequence and current position
 ```
 
 No application source code — artifacts are generated on demand from the skill references.
+
+## Architecture reference
+
+@./docs/architecture.md
 
 ## Commands
 
