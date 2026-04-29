@@ -77,6 +77,34 @@ Auto-invoked when generating any spike artifact. Contains the canonical scaffold
 
 **Always consult `feel-values.md` before generating an artifact.** New spikes append their confirmed feel values to that table at spike close.
 
+## Application stack
+
+The application (not yet scaffolded) targets this stack:
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js (App Router) |
+| State | Native useReducer + useContext (`useAppState` hook) |
+| Styling | Tailwind CSS |
+| Animation / scroll | Custom implementation (`useSliderScroll` hook) |
+| Canvas (star field) | Vanilla canvas API |
+| AI | Anthropic API via `@anthropic-ai/sdk` |
+| Images | Wikimedia Commons API (MVP) via `fetchEntryImage` adapter |
+| Hosting | Vercel |
+| Container | Docker (node:lts-slim) |
+
+## Hardcoded example responses
+
+UI is built against hardcoded JSON before prompt engineering begins — decouples UI development from API reliability. Three examples exist in `docs/.support-ref/.migration/example-responses.json`:
+
+- `"Bicycle"` — mechanical complexity axis; clean mid-placement
+- `"Observable Universe"` — physical size axis; `is_extreme: true` case
+- `"Democracy"` — non-physical axis; participation demanded from individuals
+
+Each conforms fully to the schema defined in `docs/architecture/api.md`, including `thumbnail`, `reframe_suggestions`, `search_term` per entry, and one-sentence axis-aware `facts` for the anchor entry. `sort_options` omitted pending post-MDS schema design.
+
+**Note:** example JSON contains a `_label` dev-only key (underscore-prefixed). Strip before any component consumes this data.
+
 ## Conventions
 
 - **ADRs** live in `docs/adr/`. Add one when making a significant architectural decision. File as `docs/adr/NNN-short-title.md` (zero-padded). MADR-lite format: title, `Date` and `Status` fields, then `## Context`, `## Decision`, and `## Consequences` sections.
