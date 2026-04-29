@@ -45,9 +45,9 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 - Confirmed feel values (if feel-dependent) → append to `.claude/skills/artifact-standards/feel-values.md`
 - Documented outcome (1–2 sentences)
 - Integration note
-- Adapter contract status:
-  - **Provisional** → record in `_progress.md` session notes
-  - **Verified** → auto-promote to spec Adapter Contracts section; alert user at promotion
+- Adapter contract status (governed by `contract-lifecycle` skill):
+  - **Provisional** → record in `docs/_progress.md` session notes
+  - **Verified** → auto-promote to `docs/architecture.md` Adapter Contracts section; alert user at promotion
 - Non-obvious implementation calls → append to `docs/decisions/implementation-calls.md` under component ID
 - ADR-worthy decisions → create `docs/adr/NNN-short-title.md`
 
@@ -59,7 +59,7 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 |---|---|
 | `pre-build-template.md` | Template for the pre-build declaration gate |
 | `post-build-template.md` | Template for the post-build summary gate |
-| `_progress.md` | Root-level living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
+| `docs/_progress.md` | Living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
 
 Spike artifacts are saved to the repo root as `{component-id}-{descriptor}.html` (e.g., `u3-entry-card.html`).
 
@@ -83,7 +83,7 @@ Tuning panel block structure: current-spike block (expanded, owns only this spik
 
 Re-engaging a prior spike requires generating a fresh artifact from current `feel-values.md` values. Old artifacts are development history, not living tools — no runtime mechanism exists for them to fetch updated values.
 
-Re-entry fix sequence: isolated spike artifact first, then port via explicit porting checklist. Re-entry work is recorded by amending the existing session notes in `_progress.md` for that component — not as a new entry.
+Re-entry fix sequence: isolated spike artifact first, then port via explicit porting checklist. Re-entry work is recorded by amending the existing session notes in `docs/_progress.md` for that component — not as a new entry.
 
 If a re-entry changes a verified adapter contract: revert component status to `built` and require full re-verification before restoring `verified`. Single conservative rule — cost of unnecessary re-verification is time; cost of missed cascade effects is harder to recover from.
 
@@ -97,5 +97,5 @@ A spike session is complete when:
 3. The post-build summary (post-build-template.md) has been completed inline in chat
 4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
 5. All non-obvious implementation calls are appended to `docs/decisions/implementation-calls.md` under the component ID
-6. The adapter contract is recorded in `_progress.md` session notes (provisional) or promoted to spec (verified)
+6. The adapter contract is recorded in `docs/_progress.md` session notes (provisional) or promoted to `docs/architecture.md` (verified)
 7. Any ADR-worthy decisions are filed to `docs/adr/NNN-short-title.md`

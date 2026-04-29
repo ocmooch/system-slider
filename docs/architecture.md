@@ -1,0 +1,133 @@
+# Architecture
+
+Core technical architecture for system-slider. Covers design vision, adapter pattern, state management, scroll implementation, configuration constants, and adapter contracts.
+
+Companion to `docs/adr/` (decision rationale), `docs/decisions/implementation-calls.md` (session-level calls), and `docs/architecture/api.md` (API design, JSON schema, image sourcing, loading strategy — consult during A and S3/S4 sessions).
+
+---
+
+## Design Vision
+
+### Background
+
+Fullscreen dark space aesthetic. A lightweight parallax star field rendered on canvas. Stars exist on `STAR_LAYERS` depth layers moving at subtly different rates, offset by scroll position. The effect should suggest travel through a system, not scrolling a list.
+
+- Max `STAR_COUNT` stars total across all layers
+- Parallax implemented as positional offset on scroll delta — not per-frame physics
+- Built last in development. Toggled via `ENABLE_STAR_FIELD` constant for debugging.
+
+### Foreground
+
+Each entry is a floating presence in the space — a transparent-background image (or styled fallback) centered on screen. The currently viewed entry is large and prominent. Neighbors are visible but recessed. The experience is spatial traversal, not list scrolling.
+
+### Currently Viewed Entry
+
+- Large, centered, featured; image displayed prominently
+- When facts panel opens: image scales down smoothly (CSS transition) to make room for text; returns to full size on scroll
+- Facts panel appears after `FACTS_DEBOUNCE_MS` of scroll inactivity; can be toggled independently via menu
+
+### Anchor Entry
+
+- The user's original input concept — does not move or change based on scroll position
+- Represented in the corner as a persistent thumbnail; doubles as the menu trigger
+- Anchor facts included in the Call 2 response — displayable on first render
+
+---
+
+## Adapter Pattern
+
+Anywhere an external tool could plausibly replace an internal implementation, the internal implementation is wrapped behind an adapter — a named hook or function that defines the interface the app talks to. The app never calls external tools directly.
+
+See also: `docs/adr/001-adapter-pattern.md`
+
+| Internal implementation | Adapter | Plausible swap |
+|---|---|---|
+| useReducer + useContext | `useAppState` hook | Zustand |
+| Custom scroll logic | `useSliderScroll` hook | Framer Motion scroll utilities |
+| Wikimedia image lookup | `fetchEntryImage(searchTerm)` | Generative API (fal.ai, Replicate) |
+| In-memory cache | `cache.get` / `cache.set` interface | Redis, Upstash |
+
+**Discipline:** Adapter interfaces are designed after the native implementation exists and its I/O is understood — not before. The implementation informs the interface.
+
+**Scope:** Apply only where a named external tool exists and the swap is plausible. Do not wrap everything.
+
+---
+
+## State Management
+
+Native `useReducer` + `useContext` as baseline implementation. All components access state exclusively through `useAppState` hook — never `useContext` directly. If native implementation becomes unwieldy, Zustand is a one-session swap behind the adapter boundary.
+
+See also: `docs/adr/004-state-management.md`
+
+**Scroll position** lives in `useRef` — no re-renders on scroll frames. Promoted to state only when snap resolves to a new index. See `docs/adr/003-scroll-position-ref.md`.
+
+**Top-level slices (indicative, not final):**
+- `input` — raw input, corrected input, validation state, confirmation state
+- `spectrum` — system, axis, entries array, anchor position
+- `entries` — per-entry loading states, image URLs, facts content
+- `framingHistory` — ordered list of framings (capped at `MAX_FRAMING_HISTORY`)
+- `ui` — current entry index, facts visibility, menu state, slider chrome position
+
+**Key invariants:**
+- Entry count always derived from `entries.length` — never hardcoded inline
+- All limits are named constants — no magic numbers in component logic
+
+---
+
+## Scroll Implementation
+
+Wrapped behind `useSliderScroll` hook. No component imports scroll logic directly. If a library swap is warranted after native implementation exists, it happens in one file.
+
+See also: `docs/adr/002-animation-loop-modes.md`, `docs/adr/003-scroll-position-ref.md`, `docs/adr/008-chrome-position-source.md`, `docs/adr/009-chrome-drag-coupled.md`
+
+- Momentum deceleration + snap-to-center on resolution
+- Horizontal on desktop / landscape; vertical on portrait mobile
+- Exposes scroll delta for parallax star field offset
+- Slider chrome drag obeys same momentum + snap behavior
+- Always resolves (snaps) to nearest entry center — active entry is always centered after scroll animation
+- Never blocks on data loading
+
+---
+
+## Configuration Constants
+
+All defined in a single constants file. Never inline these values.
+
+| Constant | Default (MVP) | Description |
+|---|---|---|
+| `ENTRY_COUNT` | 20 | Maximum / default cap; actual count is entries.length from Call 2 |
+| `ANCHOR_DEFAULT_POSITION` | `Math.round(entries.length / 2)` | Dynamic midpoint — never a hardcoded number |
+| `PRELOAD_WINDOW` | 3 | Image preload radius around current position |
+| `FACTS_DEBOUNCE_MS` | 800 | ms after scroll stop before facts batch fetches |
+| `FACTS_BATCH_SIZE` | 3 | Entries per facts fetch (settled ± 1) |
+| `MAX_FRAMING_HISTORY` | 5 | Max stored framing history entries |
+| `SORT_OPTIONS_COUNT` | 3 | Number of axis sort options Claude generates per spectrum |
+| `STAR_COUNT` | 150 | Max canvas stars across all layers |
+| `STAR_LAYERS` | 3 | Parallax depth layers |
+| `ENABLE_STAR_FIELD` | true | Toggle for debugging |
+| `MAX_TOKENS_SPECTRUM` | TBD | Profile during prompt engineering; est. 5000–6000 |
+| `CACHE_MAX_SIZE` | 100 | Max server-side in-memory cache entries |
+
+> All TBD values require measurement during prompt engineering. Do not set production values before profiling.
+
+---
+
+## Adapter Contracts
+
+Verified adapter contracts are promoted here from `docs/_progress.md` session notes once a component reaches `verified` status. Provisional contracts remain in session notes until promotion. If a contract here changes, the component reverts to `built` and requires full re-verification.
+
+Lifecycle rules, promotion procedure, and reversion discipline are governed by the `contract-lifecycle` skill.
+
+*(No verified contracts yet.)*
+
+**Provisional → Built → Verified**
+
+- **Provisional:** Drafted at spike close. Lives in `docs/_progress.md` session notes. Subject to revision.
+- **Built:** Implementation exists and conforms. Contract still in session notes.
+- **Verified:** Tested in integration, contract confirmed stable. Promoted here; user alerted.
+
+---
+
+## Integration Debugging
+
+Governed by the `contract-lifecycle` skill — refer to it for the full tracing, re-entry, pre-port checklist, and recording protocol.
