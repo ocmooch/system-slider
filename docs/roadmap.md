@@ -1,0 +1,59 @@
+# Roadmap
+
+Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
+
+**Current position:** Phase 1, step 4 (U1 scroll engine spike functionally complete, pending formal closure).
+
+---
+
+## Phase 0 — Foundation
+
+| Step | Work | Status |
+|---|---|---|
+| 1 | Scaffold Next.js + Docker + Vercel link | complete |
+| 2 | Constants file and example JSON responses (S1) | complete |
+| 3 | State shape design (S2) | complete |
+
+---
+
+## Phase 1 — MDS Components
+
+The minimum demonstrable slice. Exit condition: a person can scroll through all 5 entries with natural momentum, snap to center, observe scale-by-proximity, and drag the slider chrome to jump. It feels like the app.
+
+| Step | Work | Status |
+|---|---|---|
+| 4 | Scroll engine spike (U1) | spike complete — pending formal closure |
+| 5 | Slider chrome spike (U2) | spike complete |
+| 6 | Entry rendering spike against hardcoded data (U3) | not started |
+| 7 | MDS assembly and verification | not started |
+
+---
+
+## Phase 2 — Feature Layer
+
+| Step | Work | Status |
+|---|---|---|
+| 8 | Input & confirmation flow (U4) | not started |
+| 9 | Menu & anchor thumbnail (U5) | not started |
+
+---
+
+## Phase 3 — API Integration
+
+| Step | Work | Status |
+|---|---|---|
+| 10 | Wire up Wikimedia image lookup via fetchEntryImage adapter (S4) | not started |
+| 11 | Wire up Call 1 and Call 2 API routes (A1, A2) | not started |
+| 12 | Prompt engineering iteration | not started |
+| 13 | Wire up Call 3 with request queue (A3, S3) | not started |
+
+---
+
+## Phase 4 — Polish
+
+| Step | Work | Status |
+|---|---|---|
+| 14 | Star field canvas (U6) | not started — defer until MDS verified |
+| 15 | Mobile testing pass | not started |
+| 16 | Performance audit | not started |
+| 17 | Demo polish pass | not started |

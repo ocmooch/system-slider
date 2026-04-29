@@ -15,3 +15,5 @@ The Call 2 prompt must explicitly encode the two-tier axis principle: the primar
 ## Consequences
 
 A2 prompt engineering must implement this distinction explicitly. Reframe suggestions that feel like incremental variations of the primary axis are a failure mode. This principle is the quality bar for evaluating Call 2 output during prompt engineering work.
+
+When the axis sort feature is implemented, the same distinction applies: sort options should produce intellectually interesting reorderings specific to the anchor/system pair, not generic or alphabetical fallbacks.
