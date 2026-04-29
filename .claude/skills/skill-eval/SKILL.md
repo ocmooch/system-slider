@@ -63,7 +63,7 @@ A trigger is FAIL if the skill's description clearly does not cover the prompt b
 
 ## Report schema
 
-Produce a structured markdown report with four sections matching the four phases above.
+Deliver inline in chat as a markdown report with four sections matching the four phases above. Phase 2 must include 3–5 should-fire prompts and 2–3 should-not-fire prompts.
 
 Conclude with a **Gaps** table:
 
@@ -75,7 +75,10 @@ Conclude with a **Gaps** table:
 
 ## Exit condition
 
-skill-eval is complete when:
-1. The four-section report has been produced for the target skill
-2. The Gaps table is populated (or explicitly marked empty if no gaps)
-3. The user has been offered the option to apply any recommended changes to the target skill's SKILL.md
+skill-eval is complete when, in a single response:
+1. Archetype has been classified (`reference` | `governance` | `protocol`), stated explicitly
+2. Trigger audit includes 3–5 should-fire prompts and 2–3 should-not-fire prompts, each rated PASS / AMBIGUOUS / FAIL with a one-line rationale
+3. Output audit includes a COMPLETE | PARTIAL | UNDEFINED rating with listed gaps if not COMPLETE
+4. Exit condition has been tested against all three properties (Observable, Scoped, Complete) with pass/fail stated for each
+5. The Gaps table is present (populated or marked empty)
+6. An explicit offer to edit the target SKILL.md appears in the same response
