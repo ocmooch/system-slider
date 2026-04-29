@@ -1,6 +1,6 @@
 ---
 name: contract-lifecycle
-description: Adapter contract lifecycle for ports-and-adapters architecture. Adapted from Consumer-Driven Contracts. Defines provisional/built/verified stages with reversion-on-change discipline. Auto-invokes when promoting an adapter contract to verified, when a component status changes, or when debugging integration failures between spiked components.
+description: Adapter contract lifecycle for ports-and-adapters architecture. Adapted from Consumer-Driven Contracts. Defines provisional/built/verified stages with reversion-on-change discipline. Auto-invokes when a component's contract status changes (provisional → built, built → verified, or verified → built on reversion), or when debugging integration failures between spiked components.
 ---
 
 # Contract Lifecycle
@@ -49,13 +49,25 @@ When reverting: remove the contract from `docs/architecture.md` and restore it (
 ## Recording Contracts
 
 ### Provisional contract (at spike close)
-Record in `docs/_progress.md` session notes under the component ID. Minimum fields:
+
+This is the handoff from spike-protocol's post-build summary. spike-protocol delegates contract recording; contract-lifecycle executes.
+
+Record in `docs/_progress.md` session notes under the correct component ID header. Minimum fields:
 - Inputs the adapter expects
 - Outputs it exposes
 - Known edge case behavior
 
+### Built transition
+
+Update component status to `built` in `docs/_progress.md`. Contract remains in session notes unchanged — no promotion or removal.
+
 ### Verified contract (at integration confirmation)
-Promote the contract text from session notes to the Adapter Contracts section of `docs/architecture.md`. Alert the user. Update component status to `verified` in `docs/_progress.md`.
+
+Promote the contract text from session notes to the Adapter Contracts section of `docs/architecture.md`. Update component status to `verified` in `docs/_progress.md`. Then deliver an explicit inline statement of the form:
+
+> **Contract promoted:** [Component ID] — [adapter name] is now verified. Contract recorded in `docs/architecture.md` → Adapter Contracts.
+
+This alert is not silent. It is the observable artifact of the promotion.
 
 ---
 
@@ -99,23 +111,27 @@ Re-entry fixes are recorded by amending the existing session notes in `docs/_pro
 
 An adapter contract operation is complete when:
 
-**Provisional recording:**
-1. Contract is written to `docs/_progress.md` session notes under the component ID
+**Provisional recording (handoff from spike-protocol):**
+1. Contract is written to `docs/_progress.md` session notes under the correct component ID header
 2. Inputs, outputs, and known edge case behavior are all stated
+
+**Built transition:**
+1. Component status updated to `built` in `docs/_progress.md`
+2. Contract remains in session notes unchanged — no promotion or removal
 
 **Promotion to verified:**
 1. Contract text is present in the Adapter Contracts section of `docs/architecture.md`
-2. User has been explicitly alerted
+2. An explicit inline promotion statement was delivered naming the component, adapter, and destination (see Recording Contracts — Verified contract for the required format)
 3. Component status in `docs/_progress.md` is updated to `verified`
 
 **Reversion:**
 1. Contract is removed from `docs/architecture.md`
-2. Updated contract is recorded in `docs/_progress.md` session notes
+2. Updated contract is recorded in `docs/_progress.md` session notes under the component ID
 3. Component status is set back to `built`
 
 **Integration debugging:**
-1. Bug source located at an adapter boundary before re-entry begins
+1. Bug source located at an adapter boundary and stated before re-entry begins
 2. Fix developed and verified in an isolated spike artifact
-3. All five pre-port checklist items passed
-4. Session notes in `docs/_progress.md` amended to reflect current component state
-5. If the fix changed a verified contract: reversion discipline applied
+3. Each of the five pre-port checklist items confirmed inline in chat before the port proceeds
+4. Session notes in `docs/_progress.md` amended to reflect current component state after the fix
+5. If the fix changed a verified contract: reversion sub-condition above is satisfied
