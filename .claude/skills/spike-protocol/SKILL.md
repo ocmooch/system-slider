@@ -1,3 +1,8 @@
+---
+name: spike-protocol
+description: Structured evaluation protocol for spike sessions. Manually invoked via /spike-protocol or when a user starts a spike (e.g., "begin a spike for U3", "start the pre-build declaration for U3"). Governs the full session: pre-build declaration → artifact generation → browser evaluation → post-build summary. Every spike session follows this protocol.
+---
+
 # Spike Protocol
 
 Structured evaluation protocol for isolating and confirming one mechanism per session before integration. Every spike follows the same shape: defined input → isolated scope → observable exit condition → documented outcome → integration note.
@@ -22,7 +27,7 @@ Every spike must have all five elements before a session begins:
 
 ### Pre-build declaration (mandatory before any code is written)
 
-Use `pre-build-template.md` as the working document for this gate. State all of the following before generating the artifact:
+Fill out `pre-build-template.md` inline in chat before generating any artifact. State all of the following:
 
 - Component ID and name
 - Defined input
@@ -35,7 +40,7 @@ The declaration is a commitment. If scope needs to change mid-spike, stop and re
 
 ### Post-build summary (mandatory after artifact is evaluated)
 
-Use `post-build-template.md` as the working document for this gate. Record all of the following at spike close:
+Fill out `post-build-template.md` inline in chat after the artifact has been evaluated in the browser — not after generation alone. Record all of the following at spike close:
 
 - Confirmed feel values (if feel-dependent) → append to `.claude/skills/artifact-standards/feel-values.md`
 - Documented outcome (1–2 sentences)
@@ -45,6 +50,18 @@ Use `post-build-template.md` as the working document for this gate. Record all o
   - **Verified** → auto-promote to spec Adapter Contracts section; alert user at promotion
 - Non-obvious implementation calls → append to `docs/decisions/implementation-calls.md` under component ID
 - ADR-worthy decisions → create `docs/adr/NNN-short-title.md`
+
+---
+
+## Supporting files
+
+| File | Purpose |
+|---|---|
+| `pre-build-template.md` | Template for the pre-build declaration gate |
+| `post-build-template.md` | Template for the post-build summary gate |
+| `_progress.md` | Root-level living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
+
+Spike artifacts are saved to the repo root as `{component-id}-{descriptor}.html` (e.g., `u3-entry-card.html`).
 
 ---
 
@@ -69,3 +86,16 @@ Re-engaging a prior spike requires generating a fresh artifact from current `fee
 Re-entry fix sequence: isolated spike artifact first, then port via explicit porting checklist. Re-entry work is recorded by amending the existing session notes in `_progress.md` for that component — not as a new entry.
 
 If a re-entry changes a verified adapter contract: revert component status to `built` and require full re-verification before restoring `verified`. Single conservative rule — cost of unnecessary re-verification is time; cost of missed cascade effects is harder to recover from.
+
+---
+
+## Exit condition
+
+A spike session is complete when:
+1. The pre-build declaration (pre-build-template.md) was filled out inline in chat and approved before any code was written
+2. The spike artifact was generated and evaluated in the browser against the declared exit condition
+3. The post-build summary (post-build-template.md) has been completed inline in chat
+4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
+5. All non-obvious implementation calls are appended to `docs/decisions/implementation-calls.md` under the component ID
+6. The adapter contract is recorded in `_progress.md` session notes (provisional) or promoted to spec (verified)
+7. Any ADR-worthy decisions are filed to `docs/adr/NNN-short-title.md`
