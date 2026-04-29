@@ -269,6 +269,8 @@ Verified adapter contracts are promoted here from `docs/_progress.md` session no
 
 If a contract listed here is changed, the component reverts to `built` status and requires full re-verification before the updated contract is re-promoted.
 
+Lifecycle rules, promotion procedure, and reversion discipline are governed by the `contract-lifecycle` skill. This section is the *destination* for verified contracts — not the playbook for managing them.
+
 *(No verified contracts yet.)*
 
 ### Contract Lifecycle
@@ -286,6 +288,8 @@ Adapter contracts follow a strict lifecycle tied to component status:
 ---
 
 ## Integration Debugging Protocol
+
+Governed by the `contract-lifecycle` skill. The protocol below is the reference record; the skill is the operational playbook invoked during active debugging sessions.
 
 When individual spikes are assembled into a working model, bugs may emerge from component interactions that were not visible during isolated spike testing. This protocol defines how to trace such bugs, re-enter a spike for correction, and port fixes back into the integration cleanly.
 

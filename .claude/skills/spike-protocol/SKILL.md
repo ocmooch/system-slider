@@ -45,7 +45,7 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 - Confirmed feel values (if feel-dependent) → append to `.claude/skills/artifact-standards/feel-values.md`
 - Documented outcome (1–2 sentences)
 - Integration note
-- Adapter contract status:
+- Adapter contract status (governed by `contract-lifecycle` skill):
   - **Provisional** → record in `docs/_progress.md` session notes
   - **Verified** → auto-promote to `docs/architecture.md` Adapter Contracts section; alert user at promotion
 - Non-obvious implementation calls → append to `docs/decisions/implementation-calls.md` under component ID
