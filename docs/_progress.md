@@ -111,17 +111,17 @@ Visual presentation of a single entry.
 ### U4 — Input & Confirmation Flow
 The intake screen. Fully isolated from spectrum view.
 
-**Scope:** Text input field, Call 1 validation trigger, silent correction handling, ambiguity UI (1–2 guesses), confirmation step ("Let's build a system around X — ready?"), shared UI surface with two display modes
+**Scope:** Text input field, Call 1 validation trigger, clean pass (direct to build), silent correction handling with user confirmation gate, ambiguity UI (1–2 guesses), direct-to-build on resolution
 
 **Hardcoded test input:** Pre-set strings covering clean input, misspelling, and ambiguous input cases
 
-**Exit condition:** All three input cases flow correctly to confirmation step. Call 2 does not fire until confirmation.
+**Exit condition:** All three paths reachable via fixture selector; each produces the correct UI state; ambiguous path requires selection before building is reachable; building state has no cancel affordance; Call 2 never fires in spike.
 
 **Dependencies:** A1 Call 1 API route (or mocked response for UI spike)
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** Three-path input flow spike complete. Clean path: validation success goes directly to building — no confirmation screen. Corrected path: "did you mean X?" gate requires explicit user acceptance before building; rejection returns to input with interpretability hint. Ambiguous path: suggestion selection goes directly to building — selection is the confirmation, no redundant step added. Building state is terminal with no cancel CTA — cancelling after build commit wastes compute. Fixture B strategy: mock case selector (clean / corrected / ambiguous) drives Call 1 response regardless of typed input. Language-quality logic (spell correction, search disambiguation) noted as a future requirement; approximated by fixture for spike purposes. Provisional adapter contract: receives user-typed string; resolves to `{ resolvedLabel: string, path: 'clean'|'corrected'|'ambiguous' }`; building state entry triggers Call 2.
 
 ---
 

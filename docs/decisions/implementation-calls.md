@@ -70,3 +70,19 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **Low-velocity committed drag preserves `targetIndex`** — On drag release with velocity ≤ 1, `S.targetIndex` is preserved and `mode = 'lerp'` is set directly rather than calling `snapNearest()`. `snapNearest()` re-targets to `Math.round(S.pos)`, which during a mid-animation micro-drag could snap to the previous card instead of the intended destination.
 
 **Drag threshold 8px** — Raised from 4px to reduce false drag commits from shaky taps. Below 8px, pointer-up fires as a tap regardless of movement.
+
+---
+
+## U4 — Input & Confirmation Flow
+
+**Building state is terminal, no cancel CTA** — Once the user resolves their input (clean, confirmed correction, or selected suggestion), the building state has no exit affordance. Cancelling after a build commit wastes compute. Reset available via fixture controls for evaluation purposes only.
+
+**Corrected path gates on explicit user confirmation** — The "did you mean X?" screen requires an affirmative tap before building proceeds. User retains agency over auto-correction; rejection returns to input with an interpretability hint.
+
+**Ambiguous selection is implicit confirmation** — Tapping a suggestion on the ambiguous screen triggers building directly. A downstream "confirm" step would be redundant — the act of choosing is confirmation. Consistent with the clean path's direct-to-build transition.
+
+**Clean path skips any confirmation screen** — Validation success with no correction needed is sufficient signal to proceed. No intermediate "are you sure?" step between validation and building.
+
+**`inputHint` clears on first keystroke** — Hint shown after correction rejection ("phrases must be interpretable to continue") disappears as soon as the user starts typing, avoiding a persistent display that reads as a blocking error state.
+
+**Fixture B strategy: mock case selector overrides typed input** — The fixture selector drives the Call 1 mock response type regardless of input field content. Input field remains editable for flow evaluation; response type is fixture-controlled. Language-quality logic (spell correction, search-engine-style disambiguation) is a future implementation requirement — approximated by fixture for spike purposes.

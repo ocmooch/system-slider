@@ -1,0 +1,70 @@
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+
+#layout { display: flex; flex-direction: column; height: 100%; }
+
+#stage {
+  flex: 1; display: flex;
+  align-items: center; justify-content: center;
+}
+
+/* ── Input flow panel ────────────────────────────────────────────────────── */
+
+#input-flow {
+  width: 360px; max-width: calc(100vw - 48px);
+}
+
+.flow-screen {
+  display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+}
+
+/* Prompt text */
+.flow-prompt {
+  font-size: 13px; color: var(--text-secondary);
+  letter-spacing: 0.01em; text-align: center;
+  margin-bottom: 4px;
+}
+
+/* Correction hint — shown above confirmed label when input was auto-corrected */
+.flow-correction {
+  font-size: 11px; color: var(--text-dim);
+  font-family: 'SF Mono', monospace; letter-spacing: 0.03em;
+  text-align: center; margin-bottom: -4px;
+}
+
+/* Interpretability hint — shown on input screen after rejected correction */
+.flow-hint {
+  font-size: 11px; color: var(--text-dim);
+  font-family: 'SF Mono', monospace; letter-spacing: 0.03em;
+  text-align: center;
+}
+
+/* Confirmed entry name */
+.flow-confirmed-label {
+  font-size: 28px; font-weight: 600; color: var(--text-primary);
+  letter-spacing: -0.02em; text-align: center;
+  padding: 12px 0 4px;
+}
+
+/* Full-width CTA override within flow */
+.flow-cta { width: 100%; }
+
+/* Suggestion buttons list */
+#suggestion-list {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.suggestion-btn { width: 100%; }
+
+/* Validating spinner */
+.flow-spinner {
+  width: 20px; height: 20px; margin: 12px auto;
+  border: 2px solid var(--border-subtle);
+  border-top-color: var(--text-secondary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Containment ─────────────────────────────────────────────────────────── */
+
+#debug      { flex-shrink: 0; }
+#tuning-bar { flex-shrink: 0; }
