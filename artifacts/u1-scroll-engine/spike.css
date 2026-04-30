@@ -41,8 +41,6 @@
   flex-shrink: 0;
 }
 
-/* All cards are tap targets; pointer-events: none in components.css is overridden here */
-.entry        { pointer-events: auto; }
 .entry.active { cursor: pointer; }
 .entry-tap-hint {
   font-size: 10px; font-family: 'SF Mono', monospace;

@@ -7,14 +7,13 @@ const DEFAULTS = {
   opacityFalloff:          0.60,
   snapLerp:                0.07,
   dragFriction:            0.94,
-  wheelFriction:           0.86,
   velocityCap:             60,
   chromeLerp:              0.12,
   imageScaleWhenFacts:     0.65,
   factsTransitionDuration: 300,
 };
 const SCOPE_DEFAULTS = {
-  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, wheelFriction: 0.86, velocityCap: 60 },
+  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, velocityCap: 60 },
   u2: { chromeLerp: 0.12 },
   u3: { imageScaleWhenFacts: 0.65, factsTransitionDuration: 300 },
 };
@@ -323,7 +322,6 @@ const SLIDERS = [
   { id:'sl-opacityFalloff', key:'opacityFalloff',          tv:'tv-opacityFalloff', fmt: v => v.toFixed(2) },
   { id:'sl-snapLerp',       key:'snapLerp',                tv:'tv-snapLerp',       fmt: v => v.toFixed(2) },
   { id:'sl-dragFriction',   key:'dragFriction',            tv:'tv-dragFriction',   fmt: v => v.toFixed(2) },
-  { id:'sl-wheelFriction',  key:'wheelFriction',           tv:'tv-wheelFriction',  fmt: v => v.toFixed(2) },
   { id:'sl-velocityCap',    key:'velocityCap',             tv:'tv-velocityCap',    fmt: v => String(v) },
   { id:'sl-chromeLerp',     key:'chromeLerp',              tv:'tv-chromeLerp',     fmt: v => v.toFixed(2) },
   { id:'sl-imgScale',       key:'imageScaleWhenFacts',     tv:'tv-imgScale',       fmt: v => v.toFixed(2) },

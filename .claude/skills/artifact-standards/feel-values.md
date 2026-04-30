@@ -5,7 +5,6 @@ Canonical confirmed values across all spikes. All spike artifacts bake these in 
 | Spike | Parameter | Value | Constant |
 |---|---|---|---|
 | U1 | Drag friction | 0.94 | `dragFriction` |
-| U1 | Wheel friction | 0.86 | `wheelFriction` |
 | U1 | Snap lerp | 0.07 | `snapLerp` |
 | U1 | Velocity cap | 60 | `velocityCap` |
 | U1 | Scale falloff | 0.48 | `scaleFalloff` |

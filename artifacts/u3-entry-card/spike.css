@@ -32,10 +32,7 @@
   overflow: hidden;
   transition: border-color 0.2s ease;
 }
-.entry.active {
-  pointer-events: auto;
-  cursor: pointer;
-}
+.entry.active { cursor: pointer; }
 
 /* Image wrap — height collapses when facts open */
 .entry-image-wrap {

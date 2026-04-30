@@ -33,8 +33,6 @@
   overflow: hidden;
   transition: border-color 0.2s ease;
 }
-/* All cards are tap targets */
-.entry        { pointer-events: auto; }
 .entry.active { cursor: pointer; }
 
 .entry-image-wrap {
