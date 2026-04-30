@@ -97,9 +97,9 @@ Visual presentation of a single entry.
 
 **Dependencies:** U1 scroll engine (for proximity index), hardcoded example JSON (L1)
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** Entry card renders with continuous float proximity (`S.pos - i`) driving live scale and opacity on every animation frame — not only at resolved snap positions. Facts panel opens on active-card tap: image-wrap height collapses (`180px → imageScaleWhenFacts * 180px`) while a simultaneous `transform: scale()` on the image area ensures content scales visually rather than being clipped. Both transforms are required and their numbers align by design (`180 * 0.65 = 117px`). Facts panel closes automatically when scroll moves to a new entry. `isFactsOpen` is external to the card (driven by `S.factsOpen` in the spike; maps to `ui.factsVisibility` slice in the application). Loading and error states togglable via fixture controls. Pre-build declaration skipped — spike predated the Spike Session Gates protocol; values logged retroactively. Confirmed feel values: `imageScaleWhenFacts` 0.65, `factsTransitionDuration` 300ms. Provisional adapter contract: entry card consumes `{ distanceFromCenter: float, isActive: boolean, isFactsOpen: boolean, imageState: 'loaded'|'loading'|'error', entry: { label, emoji, facts } }`; no output exposed.
 
 ---
 
