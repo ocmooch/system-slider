@@ -42,3 +42,15 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 ## U2 — Slider Chrome
 
 **Drag sensitivity = 1.0 (fixed constant, not a feel value)** — Values other than 1.0 produce mismatch between drag distance and thumb position. Reclassified from feel value to implementation constant; removed from the tuning panel at next artifact generation.
+
+---
+
+## U3 — Entry Rendering
+
+**Image scaling fix: wrap height + image area transform** — The image wrap height animates to collapse layout space (`180px → imageScaleWhenFacts * 180px`). The image area also receives `transform: scale(var(--img-scale))` with `transform-origin: top center` so content visually scales rather than being clipped. Both are required: height collapses the space, transform scales the visual. Numbers align by design (`180 * 0.65 = 117px`).
+
+**`distanceFromCenter` as continuous float** — Entry cards receive a continuous float distance (`S.pos - i`) rather than a discrete integer index. Scale and opacity are computed every animation frame, not only at resolved snap positions. This matches U1's continuous loop approach and allows the proximity effect to feel alive during scroll, not just at rest.
+
+**Facts panel state is external to the card** — `isFactsOpen` is driven by spike state (`S.factsOpen`), not card-internal state. In the application, this maps to the `ui.factsVisibility` slice (confirmed in S2). For the spike, simulated with `S.factsOpen` in spike.js.
+
+**Modular artifact structure** — Spike artifacts now live in `artifacts/{spike-id}/` as three files (`index.html`, `spike.css`, `spike.js`). Shared scaffold (base.css, components.css, tuning-panel.css/.js, fixture.js) lives in `artifacts/shared/` and is imported via `<link>` and `<script>` tags. Served via `npm run dev` (`npx serve . -p 3001`). Motivation: surgical edits at lower token cost; shared files change only when the scaffold changes.
