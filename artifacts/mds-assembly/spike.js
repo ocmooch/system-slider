@@ -1,0 +1,372 @@
+// MDS — Minimum Demonstrable Slice
+// Depends on globals: ALL_ENTRIES (fixture.js), initTuningToggle/initScopeCollapse (tuning-panel.js)
+
+// ── Feel value defaults ───────────────────────────────────────────────────
+const DEFAULTS = {
+  scaleFalloff:            0.48,
+  opacityFalloff:          0.60,
+  snapLerp:                0.07,
+  dragFriction:            0.94,
+  wheelFriction:           0.86,
+  velocityCap:             60,
+  chromeLerp:              0.12,
+  imageScaleWhenFacts:     0.65,
+  factsTransitionDuration: 300,
+};
+const SCOPE_DEFAULTS = {
+  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, wheelFriction: 0.86, velocityCap: 60 },
+  u2: { chromeLerp: 0.12 },
+  u3: { imageScaleWhenFacts: 0.65, factsTransitionDuration: 300 },
+};
+let feel = { ...DEFAULTS };
+
+// ── Layout constants ──────────────────────────────────────────────────────
+const CARD_W      = 260;
+const CARD_MARGIN = 32;
+const CARD_STRIDE = CARD_W + CARD_MARGIN * 2;
+
+// ── State ─────────────────────────────────────────────────────────────────
+let S = {
+  entries: [],
+  fixtureSize: 15,
+  anchorTarget: 8,
+  pos: 7,
+  targetIndex: 7,
+  velocity: 0,
+  momentumFriction: 0.94,
+  mode: 'idle',
+  dragging: false,
+  dragStartX: 0, dragStartPos: 0,
+  lastDragX: 0,  lastDragT: 0,
+  chromeDragging: false,
+  chromePos: 0,
+  factsOpen: false,
+};
+
+let raf;
+
+// ── Fixture ───────────────────────────────────────────────────────────────
+function buildEntries() {
+  const n = S.fixtureSize;
+  const anchorIdx = Math.min(S.anchorTarget, n) - 1;
+  return ALL_ENTRIES.slice(0, n).map((e, i) => ({
+    ...e, position: i + 1, anchor: i === anchorIdx,
+  }));
+}
+
+// ── Facts ─────────────────────────────────────────────────────────────────
+function toggleFacts() {
+  S.factsOpen = !S.factsOpen;
+  applyFacts();
+}
+function closeFacts() {
+  if (!S.factsOpen) return;
+  S.factsOpen = false;
+  applyFacts();
+}
+function applyFacts() {
+  const targetH = Math.round(180 * feel.imageScaleWhenFacts);
+  S.entries.forEach((_, i) => {
+    const el = document.getElementById('ec' + i);
+    const iw = document.getElementById('iw' + i);
+    if (!el || !iw) return;
+    if (i === S.targetIndex && S.factsOpen) {
+      el.classList.add('facts-open');
+      iw.style.height = targetH + 'px';
+    } else {
+      el.classList.remove('facts-open');
+      iw.style.height = '180px';
+    }
+  });
+}
+
+// ── DOM ───────────────────────────────────────────────────────────────────
+function buildDOM() {
+  const track = document.getElementById('track');
+  track.innerHTML = '';
+  S.entries.forEach((entry, i) => {
+    const el = document.createElement('div');
+    el.className = 'entry';
+    el.id = 'ec' + i;
+    const posLabel = entry.anchor ? 'anchor' : 'pos ' + entry.position;
+    el.innerHTML =
+      `<div class="entry-image-wrap" id="iw${i}">` +
+        `<div class="entry-image-area">` +
+          `<div class="entry-emoji">${entry.emoji}</div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="entry-info">` +
+        `<div class="entry-label">${entry.label}</div>` +
+        `<div class="entry-pos">${posLabel}</div>` +
+      `</div>` +
+      `<div class="entry-facts">` +
+        `<div class="entry-facts-text">${entry.facts}</div>` +
+        `<div class="entry-facts-hint">tap to close</div>` +
+      `</div>`;
+    el.addEventListener('click', () => {
+      if (i === S.targetIndex && S.mode === 'idle') toggleFacts();
+    });
+    track.appendChild(el);
+  });
+  document.getElementById('label-left').textContent  = S.entries[0]?.label || '';
+  document.getElementById('label-right').textContent = S.entries[S.entries.length - 1]?.label || '';
+}
+
+// ── Snap ──────────────────────────────────────────────────────────────────
+function snapNearest() {
+  const n = S.entries.length;
+  S.targetIndex = Math.max(0, Math.min(n - 1, Math.round(S.pos)));
+  S.velocity = 0;
+  S.mode = 'lerp';
+}
+
+// ── Animation loop ────────────────────────────────────────────────────────
+function loop() {
+  if (S.mode === 'momentum') {
+    S.velocity *= S.momentumFriction;
+    S.pos += S.velocity / CARD_STRIDE;
+    S.pos = Math.max(0, Math.min(S.entries.length - 1, S.pos));
+    if (Math.abs(S.velocity) < 0.4) snapNearest();
+  } else if (S.mode === 'lerp') {
+    const diff = S.targetIndex - S.pos;
+    S.pos += diff * feel.snapLerp;
+    if (Math.abs(diff) < 0.001) { S.pos = S.targetIndex; S.mode = 'idle'; }
+  }
+
+  const n = S.entries.length;
+  const pct = n > 1 ? S.pos / (n - 1) : 0;
+  S.chromePos += (pct - S.chromePos) * feel.chromeLerp;
+
+  render();
+  raf = requestAnimationFrame(loop);
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render() {
+  const vw = document.getElementById('stage').offsetWidth;
+  const offset = vw / 2 - CARD_W / 2 - S.pos * CARD_STRIDE;
+  document.getElementById('track').style.transform = `translateX(${offset.toFixed(2)}px)`;
+
+  S.entries.forEach((_, i) => {
+    const el = document.getElementById('ec' + i);
+    if (!el) return;
+    const dist = Math.abs(S.pos - i);
+    const scale   = Math.max(0.28, 1 - feel.scaleFalloff   * dist);
+    const opacity = Math.max(0.10, 1 - feel.opacityFalloff * dist);
+    el.style.transform = `scale(${scale.toFixed(4)})`;
+    el.style.opacity   = opacity.toFixed(4);
+
+    const isActive = i === S.targetIndex;
+    const wasActive = el.classList.contains('active');
+    if (isActive && !wasActive) {
+      el.classList.add('active');
+      closeFacts();
+    } else if (!isActive && wasActive) {
+      el.classList.remove('active');
+    }
+  });
+
+  const trackEl = document.getElementById('chrome-track');
+  const tw = trackEl.offsetWidth;
+  document.getElementById('chrome-fill').style.width = (S.chromePos * 100).toFixed(2) + '%';
+  document.getElementById('chrome-thumb').style.left = (S.chromePos * tw).toFixed(1) + 'px';
+
+  document.getElementById('debug').textContent =
+    `pos: ${S.pos.toFixed(3)}  ·  index: ${S.targetIndex}  ·  vel: ${S.velocity.toFixed(2)}  ·  mode: ${S.mode}  ·  entries: ${S.entries.length}`;
+}
+
+// ── Stage drag ────────────────────────────────────────────────────────────
+const stageEl = document.getElementById('stage');
+
+function startDrag(x) {
+  S.dragging = true;
+  S.dragStartX = x; S.dragStartPos = S.pos;
+  S.lastDragX = x;  S.lastDragT = performance.now();
+  S.velocity = 0;   S.mode = 'idle';
+  stageEl.classList.add('dragging');
+}
+function moveDrag(x) {
+  if (!S.dragging) return;
+  const dx = x - S.dragStartX;
+  S.pos = Math.max(-0.4, Math.min(S.entries.length - 0.6, S.dragStartPos - dx / CARD_STRIDE));
+  const now = performance.now();
+  const dt = now - S.lastDragT;
+  if (dt > 0) S.velocity = -(x - S.lastDragX) / dt * 16;
+  S.lastDragX = x; S.lastDragT = now;
+}
+function endDrag() {
+  if (!S.dragging) return;
+  S.dragging = false;
+  stageEl.classList.remove('dragging');
+  S.momentumFriction = feel.dragFriction;
+  const cap = feel.velocityCap;
+  S.velocity = Math.max(-cap, Math.min(cap, S.velocity));
+  if (Math.abs(S.velocity) > 1) S.mode = 'momentum';
+  else snapNearest();
+}
+
+stageEl.addEventListener('mousedown', e => { if (!e.target.closest('.entry')) startDrag(e.clientX); });
+window.addEventListener('mousemove',  e => { if (S.dragging) moveDrag(e.clientX); });
+window.addEventListener('mouseup',    () => endDrag());
+stageEl.addEventListener('touchstart', e => startDrag(e.touches[0].clientX), { passive: true });
+window.addEventListener('touchmove',  e => { if (S.dragging) moveDrag(e.touches[0].clientX); }, { passive: true });
+window.addEventListener('touchend',   () => endDrag());
+stageEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  S.velocity += (e.deltaX || e.deltaY) * 0.5;
+  S.velocity *= feel.wheelFriction;
+  const cap = feel.velocityCap;
+  S.velocity = Math.max(-cap, Math.min(cap, S.velocity));
+  S.momentumFriction = feel.dragFriction;
+  S.mode = 'momentum';
+}, { passive: false });
+
+// ── Chrome drag ───────────────────────────────────────────────────────────
+const thumbEl       = document.getElementById('chrome-thumb');
+const chromeTrackEl = document.getElementById('chrome-track');
+
+thumbEl.addEventListener('mousedown', e => {
+  e.stopPropagation();
+  S.chromeDragging = true;
+  thumbEl.classList.add('dragging');
+  S.velocity = 0; S.mode = 'idle';
+});
+window.addEventListener('mousemove', e => {
+  if (!S.chromeDragging) return;
+  const rect = chromeTrackEl.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  S.pos = pct * (S.entries.length - 1);
+  S.targetIndex = Math.round(S.pos);
+});
+window.addEventListener('mouseup', () => {
+  if (S.chromeDragging) {
+    S.chromeDragging = false;
+    thumbEl.classList.remove('dragging');
+    snapNearest();
+  }
+});
+chromeTrackEl.addEventListener('click', e => {
+  if (S.chromeDragging) return;
+  const rect = chromeTrackEl.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  S.targetIndex = Math.round(pct * (S.entries.length - 1));
+  S.velocity = 0; S.mode = 'lerp';
+  closeFacts();
+});
+
+// ── Tuning panel wiring ───────────────────────────────────────────────────
+function applyCSSVars() {
+  const r = document.documentElement.style;
+  r.setProperty('--facts-ms',  feel.factsTransitionDuration + 'ms');
+  r.setProperty('--img-scale', feel.imageScaleWhenFacts);
+}
+
+const SLIDERS = [
+  { id:'sl-scaleFalloff',   key:'scaleFalloff',            tv:'tv-scaleFalloff',   fmt: v => v.toFixed(2) },
+  { id:'sl-opacityFalloff', key:'opacityFalloff',          tv:'tv-opacityFalloff', fmt: v => v.toFixed(2) },
+  { id:'sl-snapLerp',       key:'snapLerp',                tv:'tv-snapLerp',       fmt: v => v.toFixed(2) },
+  { id:'sl-dragFriction',   key:'dragFriction',            tv:'tv-dragFriction',   fmt: v => v.toFixed(2) },
+  { id:'sl-wheelFriction',  key:'wheelFriction',           tv:'tv-wheelFriction',  fmt: v => v.toFixed(2) },
+  { id:'sl-velocityCap',    key:'velocityCap',             tv:'tv-velocityCap',    fmt: v => String(v) },
+  { id:'sl-chromeLerp',     key:'chromeLerp',              tv:'tv-chromeLerp',     fmt: v => v.toFixed(2) },
+  { id:'sl-imgScale',       key:'imageScaleWhenFacts',     tv:'tv-imgScale',       fmt: v => v.toFixed(2) },
+  { id:'sl-factsDur',       key:'factsTransitionDuration', tv:'tv-factsDur',       fmt: v => v + 'ms' },
+];
+
+function syncSliderUI(key, val) {
+  const cfg = SLIDERS.find(s => s.key === key);
+  if (!cfg) return;
+  const sl = document.getElementById(cfg.id);
+  const tv = document.getElementById(cfg.tv);
+  if (!sl || !tv) return;
+  sl.value = val;
+  tv.textContent = cfg.fmt(val);
+  tv.classList.toggle('changed', Math.abs(val - DEFAULTS[key]) > 0.0001);
+}
+
+SLIDERS.forEach(cfg => {
+  const sl = document.getElementById(cfg.id);
+  const tv = document.getElementById(cfg.tv);
+  if (!sl || !tv) return;
+  sl.addEventListener('input', () => {
+    const v = parseFloat(sl.value);
+    feel[cfg.key] = v;
+    tv.textContent = cfg.fmt(v);
+    tv.classList.toggle('changed', Math.abs(v - DEFAULTS[cfg.key]) > 0.0001);
+    applyCSSVars();
+    if (cfg.key === 'imageScaleWhenFacts') applyFacts();
+  });
+});
+
+document.querySelectorAll('.scope-reset-btn').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const defs = SCOPE_DEFAULTS[btn.dataset.reset];
+    Object.entries(defs).forEach(([k, v]) => { feel[k] = v; syncSliderUI(k, v); });
+    applyCSSVars();
+    applyFacts();
+  });
+});
+
+document.getElementById('btn-reset-all').addEventListener('click', () => {
+  feel = { ...DEFAULTS };
+  Object.entries(feel).forEach(([k, v]) => syncSliderUI(k, v));
+  applyCSSVars();
+  applyFacts();
+});
+
+document.getElementById('btn-refresh').addEventListener('click', () => {
+  resetState();
+  buildDOM();
+});
+
+// ── Fixture controls ──────────────────────────────────────────────────────
+document.getElementById('f-size').addEventListener('input', function() {
+  S.fixtureSize = parseInt(this.value);
+  document.getElementById('fv-size').textContent = S.fixtureSize;
+  resetState();
+  buildDOM();
+});
+
+function updateAnchorUI() {
+  const n       = S.fixtureSize;
+  const clamped = Math.min(S.anchorTarget, n);
+  document.getElementById('anchor-val').textContent  = clamped;
+  document.getElementById('fv-anchor').textContent   = clamped + ' / ' + n;
+  const pct = n > 1 ? (clamped - 1) / (n - 1) : 0;
+  document.getElementById('anchor-fill').style.width = (pct * 100) + '%';
+  document.getElementById('anchor-pip').style.left   = (pct * 100) + '%';
+  document.getElementById('anchor-dec').disabled = clamped <= 1;
+  document.getElementById('anchor-inc').disabled = clamped >= n;
+}
+
+document.getElementById('anchor-dec').addEventListener('click', () => {
+  const c = Math.min(S.anchorTarget, S.fixtureSize);
+  if (c > 1) { S.anchorTarget = c - 1; updateAnchorUI(); resetState(); buildDOM(); }
+});
+document.getElementById('anchor-inc').addEventListener('click', () => {
+  const c = Math.min(S.anchorTarget, S.fixtureSize);
+  if (c < S.fixtureSize) { S.anchorTarget = c + 1; updateAnchorUI(); resetState(); buildDOM(); }
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────
+function resetState() {
+  const anchorIdx = Math.min(S.anchorTarget, S.fixtureSize) - 1;
+  S.entries     = buildEntries();
+  S.pos         = anchorIdx;
+  S.targetIndex = anchorIdx;
+  S.velocity    = 0;
+  S.mode        = 'idle';
+  S.factsOpen   = false;
+  S.chromePos   = S.entries.length > 1 ? anchorIdx / (S.entries.length - 1) : 0;
+  updateAnchorUI();
+  document.getElementById('fv-size').textContent = S.fixtureSize;
+}
+
+applyCSSVars();
+resetState();
+buildDOM();
+initTuningToggle();
+initScopeCollapse();
+cancelAnimationFrame(raf);
+loop();

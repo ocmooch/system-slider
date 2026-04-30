@@ -17,7 +17,6 @@ The first real build target. Everything else is an enhancement layer on top of t
 - Scale-by-proximity: active entry large, neighbors visibly recessed
 - Entry labels visible
 - Slider chrome present and bidirectionally synced to scroll position
-- Anchor thumbnail visible in corner — static, not yet interactive
 - Scroll bounds correct — no hard cutoff before first or last entry
 
 **Explicitly excluded from MDS:** images, facts panel, menu, API calls, star field, full entry count
@@ -64,6 +63,8 @@ The load-bearing piece. Must be stable before any other UI work proceeds.
 **Status:** `spike complete`
 
 **Session notes:** Scroll engine spike complete. Animation loop runs in two explicit modes — momentum (velocity-driven deceleration) and lerp (snap resolution) — with all input sources (touch drag, mouse drag, wheel/trackpad) feeding through the loop rather than writing position directly. This resolved two bugs: a chrome drag animation bypass (position written outside the loop) and a wheel/trackpad rubber-band effect (competing writes during lerp). Friction split into two independent values after a single compromise value proved unable to satisfy both input methods. Final tuning: drag friction 0.94, wheel friction 0.86, snap lerp 0.07, velocity cap 60, scale falloff 0.48, opacity falloff 0.60. Orientation switching excluded from spike by design — addressed at integration. Adapter boundary confirmed: `useSliderScroll` hook exposes `{ currentIndex, offset, handlers }`. All consumers go through the hook; no component imports scroll logic directly.
+
+*Re-entry:* Tap input rewritten around unified `navigateToCard(idx)` — any tap (card or between-card, active or inactive, animating or idle) always produces a lerp and never leaves the system in `mode = 'idle'` with `pos` between cards. `onPointerDown` no longer interrupts animation. Between-card taps resolve from click X position (inverts render transform) rather than `Math.round(S.pos)`, which was always the current card in idle state. Wheel input: one tick = one targetIndex step; rapid ticks chain lerps. Drag threshold raised to 8px. No feel value changes.
 
 ---
 
