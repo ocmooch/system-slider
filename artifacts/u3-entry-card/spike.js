@@ -429,9 +429,9 @@ document.getElementById('anchor-inc').addEventListener('click', () => {
   if (c < S.fixtureSize) { S.anchorTarget = c + 1; updateAnchorUI(); resetState(); buildDOM(); }
 });
 
-document.querySelectorAll('.state-btn').forEach(btn => {
+document.querySelectorAll('.eval-tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.state-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.eval-tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     S.activeImgState = btn.dataset.state;
     applyImgState();

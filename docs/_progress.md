@@ -87,6 +87,8 @@ Draggable track UI. Bidirectionally synced to scroll position.
 
 **Session notes:** Spike artifact built and evaluated. Coupled drag behavior confirmed (B — chrome and scroll move together during drag; snap resolves on release). Circular thumb confirmed (artifact standards supersede pre-standards pill decision). Chrome position derived from `currentIndex` at render time — no separate chrome position in state. Chrome lerp applied continuously in the animation loop, not only on snap resolution — thumb smoothly tracks rapid stage scroll without teleporting between index steps. Confirmed feel values: chrome lerp 0.12, drag sensitivity 1.0 (fixed constant — values other than 1.0 produce mismatch between drag distance and thumb position; removed from tuning panel at next artifact generation). Provisional adapter contract: `useSliderScroll` exposes `{ currentIndex, offset, handlers }`; chrome consumes `currentIndex` (state, drives re-render) and `handlers` for chrome drag events. Orientation switching excluded from spike by design — addressed at integration. Omission: pre-build declaration skipped — spike predated the Spike Session Gates protocol; values logged retroactively. Significant artifact and protocol work completed this session — see `.claude/skills/artifact-standards/` and `docs/decisions/implementation-calls.md` for full record.
 
+*Migration note:* Original spike was evaluated in Claude.ai and no artifact file was produced at the time. `artifacts/u2-slider-chrome/` was reconstructed after U1–U3 and MDS were complete, using confirmed feel values from `feel-values.md` and the current unified pointer handling pattern. Generated out of sequence by necessity; the artifact reflects current implementation standards, not the state of the codebase at original spike time.
+
 ---
 
 ### U3 — Entry Rendering
@@ -109,17 +111,17 @@ Visual presentation of a single entry.
 ### U4 — Input & Confirmation Flow
 The intake screen. Fully isolated from spectrum view.
 
-**Scope:** Text input field, Call 1 validation trigger, silent correction handling, ambiguity UI (1–2 guesses), confirmation step ("Let's build a system around X — ready?"), shared UI surface with two display modes
+**Scope:** Text input field, Call 1 validation trigger, clean pass (direct to build), silent correction handling with user confirmation gate, ambiguity UI (1–2 guesses), direct-to-build on resolution
 
 **Hardcoded test input:** Pre-set strings covering clean input, misspelling, and ambiguous input cases
 
-**Exit condition:** All three input cases flow correctly to confirmation step. Call 2 does not fire until confirmation.
+**Exit condition:** All three paths reachable via fixture selector; each produces the correct UI state; ambiguous path requires selection before building is reachable; building state has no cancel affordance; Call 2 never fires in spike.
 
 **Dependencies:** A1 Call 1 API route (or mocked response for UI spike)
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** Three-path input flow spike complete. Clean path: validation success goes directly to building — no confirmation screen. Corrected path: "did you mean X?" gate requires explicit user acceptance before building; rejection returns to input with interpretability hint. Ambiguous path: suggestion selection goes directly to building — selection is the confirmation, no redundant step added. Building state is terminal with no cancel CTA — cancelling after build commit wastes compute. Fixture B strategy: mock case selector (clean / corrected / ambiguous) drives Call 1 response regardless of typed input. Language-quality logic (spell correction, search disambiguation) noted as a future requirement; approximated by fixture for spike purposes. Provisional adapter contract: receives user-typed string; resolves to `{ resolvedLabel: string, path: 'clean'|'corrected'|'ambiguous' }`; building state entry triggers Call 2.
 
 ---
 

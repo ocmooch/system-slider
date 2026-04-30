@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U4 — Input &amp; Confirmation Flow</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/components.css">
+<link rel="stylesheet" href="shared/tuning-panel.css">
+<link rel="stylesheet" href="spike.css">
+</head>
+<body>
+<div id="layout">
+
+  <div id="stage">
+    <div id="input-flow">
+
+      <!-- Screen: input -->
+      <div id="screen-input" class="flow-screen">
+        <div class="flow-prompt">what do you want to place on the spectrum?</div>
+        <input class="input-field" id="input-text" type="text" placeholder="anything…" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary flow-cta" id="btn-explore">explore →</button>
+        <div id="input-hint" class="flow-hint" style="display:none"></div>
+      </div>
+
+      <!-- Screen: validating -->
+      <div id="screen-validating" class="flow-screen" style="display:none">
+        <div class="flow-prompt">validating…</div>
+        <div class="flow-spinner"></div>
+      </div>
+
+      <!-- Screen: corrected — ask user to confirm or retry -->
+      <div id="screen-corrected" class="flow-screen" style="display:none">
+        <div class="flow-prompt">did you mean…</div>
+        <div class="flow-confirmed-label" id="corrected-suggestion"></div>
+        <button class="btn btn-primary flow-cta" id="btn-confirm-correction">explore →</button>
+        <button class="btn btn-ghost flow-cta" id="btn-reject-correction">try a different phrase</button>
+      </div>
+
+      <!-- Screen: building — simulates Call 2 loading (never completes in spike) -->
+      <div id="screen-building" class="flow-screen" style="display:none">
+        <div class="flow-prompt">Building…</div>
+        <div class="flow-spinner"></div>
+      </div>
+
+      <!-- Screen: ambiguous -->
+      <div id="screen-ambiguous" class="flow-screen" style="display:none">
+        <div class="flow-prompt">did you mean…</div>
+        <div id="suggestion-list"></div>
+        <button class="btn btn-ghost flow-cta" id="btn-back-2">← start over</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="debug"></div>
+
+  <div id="tuning-bar">
+    <button id="tuning-toggle">▸ tuning</button>
+    <div id="tuning-panel">
+      <div id="tuning-inner">
+
+        <!-- Fixture -->
+        <div class="fixture-section">
+          <div class="fixture-title">fixture</div>
+          <div class="fixture-row">
+            <span class="fixture-label">call 1 response</span>
+            <div class="eval-tab-row">
+              <button class="eval-tab-btn active" data-case="clean">clean</button>
+              <button class="eval-tab-btn" data-case="corrected">corrected</button>
+              <button class="eval-tab-btn" data-case="ambiguous">ambiguous</button>
+            </div>
+          </div>
+          <div class="fixture-row" style="margin-top:4px">
+            <span class="fixture-label">validation delay</span>
+            <input class="fixture-slider" type="range" id="sl-delay" min="0" max="2000" step="100" value="800">
+            <span class="fixture-value" id="tv-delay">800ms</span>
+          </div>
+        </div>
+
+        <div id="tuning-footer">
+          <button class="footer-btn" id="btn-refresh">refresh</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="shared/fixture.js"></script>
+<script src="shared/tuning-panel.js"></script>
+<script src="spike.js"></script>
+</body>
+</html>
