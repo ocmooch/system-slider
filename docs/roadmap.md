@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 1, step 4 (U1 scroll engine spike functionally complete, pending formal closure).
+**Current position:** Phase 2, step 8 (U4 input & confirmation flow spike complete).
 
 ---
 
@@ -33,7 +33,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 
 | Step | Work | Status |
 |---|---|---|
-| 8 | Input & confirmation flow (U4) | not started |
+| 8 | Input & confirmation flow (U4) | spike complete |
 | 9 | Menu & anchor thumbnail (U5) | not started |
 
 ---

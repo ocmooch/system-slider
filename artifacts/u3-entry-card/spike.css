@@ -126,17 +126,3 @@
 #debug       { flex-shrink: 0; }
 #tuning-bar  { flex-shrink: 0; }
 
-/* ── Active entry loading state fixture buttons ──────────────────────────── */
-
-.state-btn-row { display: flex; gap: 6px; flex: 1; }
-.state-btn {
-  flex: 1; padding: 3px 0; font-size: 10px;
-  font-family: 'SF Mono', monospace; color: var(--text-dim);
-  background: none; border: 1px solid var(--border-subtle);
-  border-radius: 4px; cursor: pointer; letter-spacing: 0.03em;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.state-btn.active {
-  color: var(--text-primary); border-color: var(--border-active);
-  background: rgba(255,255,255,0.04);
-}
