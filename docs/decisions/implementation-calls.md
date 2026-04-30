@@ -54,3 +54,17 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **Facts panel state is external to the card** — `isFactsOpen` is driven by spike state (`S.factsOpen`), not card-internal state. In the application, this maps to the `ui.factsVisibility` slice (confirmed in S2). For the spike, simulated with `S.factsOpen` in spike.js.
 
 **Modular artifact structure** — Spike artifacts now live in `artifacts/{spike-id}/` as three files (`index.html`, `spike.css`, `spike.js`). Shared scaffold (base.css, components.css, tuning-panel.css/.js, fixture.js) lives in `artifacts/shared/` and is imported via `<link>` and `<script>` tags. Served via `npm run dev` (`npx serve . -p 3001`). Motivation: surgical edits at lower token cost; shared files change only when the scaffold changes.
+
+---
+
+## U1 — Scroll Engine (re-entry)
+
+**`navigateToCard` as unified tap handler** — Any tap (card or between-card, active or inactive, animating or idle) calls `navigateToCard(idx)`, which sets `targetIndex`, zeroes velocity, and forces `mode = 'lerp'`. Replaces `onCardTap`, which only acted on the active card and left the system in `mode = 'idle'` on non-active taps.
+
+**`onPointerDown` touches nothing** — No mode or velocity changes on pointer down. The animation loop continues uninterrupted through the full pointer-down/up lifecycle. Drag commitment (threshold exceeded) is the earliest point at which momentum is cancelled; a tap that never commits never interrupts anything.
+
+**Between-card tap resolves from click position, not `S.pos`** — In idle state, `S.pos` is exactly at an integer, so `Math.round(S.pos)` always resolves to the current card regardless of where the tap landed. The correct formula inverts the render transform: `posFromClick = S.pos + (S.pointerStartX - vw/2) / CARD_STRIDE`, then `Math.round(posFromClick)` gives the spatially nearest card.
+
+**Low-velocity committed drag preserves `targetIndex`** — On drag release with velocity ≤ 1, `S.targetIndex` is preserved and `mode = 'lerp'` is set directly rather than calling `snapNearest()`. `snapNearest()` re-targets to `Math.round(S.pos)`, which during a mid-animation micro-drag could snap to the previous card instead of the intended destination.
+
+**Drag threshold 8px** — Raised from 4px to reduce false drag commits from shaky taps. Below 8px, pointer-up fires as a tap regardless of movement.

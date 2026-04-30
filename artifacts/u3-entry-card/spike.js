@@ -84,7 +84,7 @@ function buildDOM() {
         `<div class="entry-facts-hint">tap to close</div>` +
       `</div>`;
     el.addEventListener('click', () => {
-      if (i === S.targetIndex && S.mode === 'idle') toggleFacts();
+      if (i === S.targetIndex) toggleFacts();
     });
     track.appendChild(el);
   });

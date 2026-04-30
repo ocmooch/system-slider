@@ -22,9 +22,9 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 
 | Step | Work | Status |
 |---|---|---|
-| 4 | Scroll engine spike (U1) | spike complete — pending formal closure |
+| 4 | Scroll engine spike (U1) | spike complete |
 | 5 | Slider chrome spike (U2) | spike complete |
-| 6 | Entry rendering spike against hardcoded data (U3) | not started |
+| 6 | Entry rendering spike against hardcoded data (U3) | spike complete |
 | 7 | MDS assembly and verification | not started |
 
 ---
