@@ -38,6 +38,10 @@ Fill out `pre-build-template.md` inline in chat before generating any artifact. 
 
 The declaration is a commitment. If scope needs to change mid-spike, stop and revise the declaration before continuing.
 
+### Evaluation checkpoint rule (applies at every evaluation touchpoint)
+
+Whenever prompting the user to evaluate or approve a spike — at artifact handoff, re-entry, or any mid-session check-in — always state the exit condition verbatim before asking for a response. Never ask "is the exit condition met?" without first stating what it is.
+
 ### Artifact handoff (after generating the artifact files)
 
 When presenting the artifact path to the user, always include the exact exit condition from the pre-build declaration verbatim — not a description of what to tune, but the specific observable behavior that means the spike is done. This is what the user evaluates against, not the feel sliders.

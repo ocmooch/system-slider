@@ -12,5 +12,5 @@ Canonical confirmed values across all spikes. All spike artifacts bake these in 
 | U1 | Opacity falloff | 0.60 | `opacityFalloff` |
 | U2 | Chrome lerp | 0.12 | `chromeLerp` |
 | U2 | Drag sensitivity | 1.0 | `dragSensitivity` |
-
-*U2 values are starting points pending spike closure. New spikes append their feel values to this table at spike close once confirmed.*
+| U3 | Image scale when facts open | 0.65 | `imageScaleWhenFacts` |
+| U3 | Facts transition duration | 300ms | `factsTransitionDuration` |
