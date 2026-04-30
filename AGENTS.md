@@ -23,7 +23,7 @@ artifacts/
 .claude/skills/artifact-standards/ — scaffold documentation and feel-values table (human-readable reference)
 docs/adr/                          — Architecture Decision Records
 docs/decisions/                    — session-level implementation calls log
-docs/architecture.md               — adapter pattern, design vision, state, scroll, constants, adapter contracts (always in context)
+docs/architecture.md               — adapter pattern, design vision, state, scroll, constants, adapter contracts (read on demand — see Architecture reference section)
 docs/architecture/api.md           — API calls, JSON schema, image sourcing, loading strategy (consult during A and S3/S4 sessions)
 docs/_progress.md                  — living component tracking (statuses, session notes, provisional adapter contracts)
 docs/roadmap.md                    — phase-by-phase development sequence and current position
@@ -33,7 +33,13 @@ No application source code — artifacts are generated on demand from the skill 
 
 ## Architecture reference
 
-@./docs/architecture.md
+`docs/architecture.md` covers: design vision, adapter pattern and interfaces, state management shape, scroll implementation, configuration constants, and adapter contract lifecycle.
+
+**Read when:** working on adapter boundaries (`useSliderScroll`, `useAppState`, `fetchEntryImage`, cache interface); designing or promoting adapter contracts; implementing any A-series or S-series component; introducing a new numeric constant (check the constants table first); or when the design vision is directly relevant to a task.
+
+**Skip for:** spike artifact generation, CSS/JS edits in existing artifacts, documentation updates, and git operations.
+
+Access: `Read docs/architecture.md` or use `#docs/architecture.md` in a prompt for a single-turn reference.
 
 ## Commands
 
