@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U3 — Entry Rendering</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/components.css">
+<link rel="stylesheet" href="shared/tuning-panel.css">
+<link rel="stylesheet" href="spike.css">
+</head>
+<body>
+<div id="layout">
+
+  <div id="stage">
+    <div id="track"></div>
+  </div>
+
+  <div id="chrome-wrap">
+    <span class="chrome-label" id="label-left"></span>
+    <div id="chrome-track">
+      <div id="chrome-fill"></div>
+      <div id="chrome-thumb"></div>
+    </div>
+    <span class="chrome-label chrome-label-right" id="label-right"></span>
+  </div>
+
+  <div id="debug"></div>
+
+  <div id="tuning-bar">
+    <button id="tuning-toggle">▸ tuning</button>
+    <div id="tuning-panel">
+      <div id="tuning-inner">
+
+        <!-- U3 — current spike -->
+        <div class="scope-block" id="scope-u3">
+          <div class="scope-header" data-scope="u3">
+            <span class="scope-title current">u3 · entry rendering</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u3">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u3">▾</span>
+            </div>
+          </div>
+          <div class="scope-rows expanded" id="rows-u3">
+            <div class="tune-row">
+              <span class="tune-label">imageScaleWhenFacts</span>
+              <input class="tune-slider" type="range" id="sl-imgScale" min="0.30" max="0.90" step="0.01" value="0.65">
+              <span class="tune-value" id="tv-imgScale">0.65</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">factsTransitionDuration</span>
+              <input class="tune-slider" type="range" id="sl-factsDur" min="50" max="800" step="10" value="300">
+              <span class="tune-value" id="tv-factsDur">300ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- U1 — inherited -->
+        <div class="scope-block inherited" id="scope-u1">
+          <div class="scope-header" data-scope="u1">
+            <span class="scope-title">inherited · u1 scroll engine</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u1">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u1">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u1">
+            <div class="tune-row">
+              <span class="tune-label">scaleFalloff</span>
+              <input class="tune-slider" type="range" id="sl-scaleFalloff" min="0.10" max="0.90" step="0.01" value="0.48">
+              <span class="tune-value" id="tv-scaleFalloff">0.48</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">opacityFalloff</span>
+              <input class="tune-slider" type="range" id="sl-opacityFalloff" min="0.10" max="0.90" step="0.01" value="0.60">
+              <span class="tune-value" id="tv-opacityFalloff">0.60</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">snapLerp</span>
+              <input class="tune-slider" type="range" id="sl-snapLerp" min="0.01" max="0.30" step="0.01" value="0.07">
+              <span class="tune-value" id="tv-snapLerp">0.07</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">dragFriction</span>
+              <input class="tune-slider" type="range" id="sl-dragFriction" min="0.70" max="0.99" step="0.01" value="0.94">
+              <span class="tune-value" id="tv-dragFriction">0.94</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">wheelFriction</span>
+              <input class="tune-slider" type="range" id="sl-wheelFriction" min="0.70" max="0.99" step="0.01" value="0.86">
+              <span class="tune-value" id="tv-wheelFriction">0.86</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">velocityCap</span>
+              <input class="tune-slider" type="range" id="sl-velocityCap" min="10" max="150" step="1" value="60">
+              <span class="tune-value" id="tv-velocityCap">60</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- U2 — inherited -->
+        <div class="scope-block inherited" id="scope-u2">
+          <div class="scope-header" data-scope="u2">
+            <span class="scope-title">inherited · u2 slider chrome</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u2">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u2">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u2">
+            <div class="tune-row">
+              <span class="tune-label">chromeLerp</span>
+              <input class="tune-slider" type="range" id="sl-chromeLerp" min="0.01" max="0.50" step="0.01" value="0.12">
+              <span class="tune-value" id="tv-chromeLerp">0.12</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fixture -->
+        <div class="fixture-section">
+          <div class="fixture-title">fixture</div>
+          <div class="fixture-row">
+            <span class="fixture-label">array size</span>
+            <input class="fixture-slider" type="range" id="f-size" min="3" max="15" step="1" value="15">
+            <span class="fixture-value" id="fv-size">15</span>
+          </div>
+          <div class="fixture-row" style="margin-top:4px">
+            <span class="fixture-label">anchor position</span>
+            <div class="stepper-wrap">
+              <button class="step-btn" id="anchor-dec">−</button>
+              <span class="step-value" id="anchor-val">8</span>
+              <button class="step-btn" id="anchor-inc">+</button>
+              <div class="step-track">
+                <div class="step-fill" id="anchor-fill"></div>
+                <div class="step-pip" id="anchor-pip"></div>
+              </div>
+            </div>
+            <span class="fixture-value" id="fv-anchor">8 / 15</span>
+          </div>
+          <div class="fixture-row" style="margin-top:4px">
+            <span class="fixture-label">active entry state</span>
+            <div class="state-btn-row">
+              <button class="state-btn active" data-state="loaded">loaded</button>
+              <button class="state-btn" data-state="loading">loading</button>
+              <button class="state-btn" data-state="error">error</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="tuning-footer">
+          <button class="footer-btn" id="btn-refresh">refresh</button>
+          <div class="footer-btns">
+            <button class="footer-btn" id="btn-reset-all">reset all defaults</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="shared/fixture.js"></script>
+<script src="shared/tuning-panel.js"></script>
+<script src="spike.js"></script>
+</body>
+</html>

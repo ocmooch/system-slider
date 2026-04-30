@@ -38,6 +38,15 @@ Fill out `pre-build-template.md` inline in chat before generating any artifact. 
 
 The declaration is a commitment. If scope needs to change mid-spike, stop and revise the declaration before continuing.
 
+### Artifact handoff (after generating the artifact files)
+
+When presenting the artifact path to the user, always include the exact exit condition from the pre-build declaration verbatim — not a description of what to tune, but the specific observable behavior that means the spike is done. This is what the user evaluates against, not the feel sliders.
+
+Example handoff format:
+> Artifact at `artifacts/{spike-id}/`. Run `npm run dev` and open `http://localhost:3001/artifacts/{spike-id}/`.
+>
+> **Exit condition to evaluate against:** _{paste exact exit condition from pre-build declaration}_
+
 ### Post-build summary (mandatory after artifact is evaluated)
 
 Fill out `post-build-template.md` inline in chat after the artifact has been evaluated in the browser — not after generation alone. Record all of the following at spike close:
