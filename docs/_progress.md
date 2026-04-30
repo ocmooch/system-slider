@@ -19,11 +19,13 @@ The first real build target. Everything else is an enhancement layer on top of t
 - Slider chrome present and bidirectionally synced to scroll position
 - Scroll bounds correct — no hard cutoff before first or last entry
 
-**Explicitly excluded from MDS:** images, facts panel, menu, API calls, star field, full entry count
+**Explicitly excluded from MDS:** images, menu, API calls, star field, full entry count
 
-**Exit condition:** A person can scroll through all 5 entries with natural momentum, watch them snap to center, observe scale-by-proximity, and drag the slider chrome to jump between entries. It feels like the app.
+**Exit condition:** A person can scroll through all entries with natural momentum, watch them snap to center, observe scale-by-proximity, drag the slider chrome to jump between entries, and open the facts panel on the active card. It feels like the app.
 
-**Status:** `not started`
+**Status:** `spike complete`
+
+**Session notes:** All U1+U2+U3 features assembled and verified in integration. Unified pointer handling ported from U1 re-entry — drag starts on any element including entry cards; `onPointerDown` no-op; tap vs drag distinguished by 8px threshold. Tap routing: active card → `toggleFacts()`; non-active card → navigate + `closeFacts()`; between-card tap → navigate to spatially nearest card (inverted render transform). Wheel: one tick = one card step, rapid ticks chain lerps. Facts gate fix from U3 re-entry: `S.mode === 'idle'` check removed, facts open on active-card tap regardless of animation state. All feel values confirmed unchanged from component spikes. No new adapter contracts introduced.
 
 ---
 
