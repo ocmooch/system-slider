@@ -9,13 +9,12 @@ const DEFAULTS = {
   opacityFalloff: 0.60,
   snapLerp:       0.07,
   dragFriction:   0.94,
-  wheelFriction:  0.86,
   velocityCap:    60,
   chromeLerp:     0.12,
 };
 const SCOPE_DEFAULTS = {
   u3: { imageScaleWhenFacts: 0.65, factsTransitionDuration: 300 },
-  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, wheelFriction: 0.86, velocityCap: 60 },
+  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, velocityCap: 60 },
   u2: { chromeLerp: 0.12 },
 };
 let feel = { ...DEFAULTS };
@@ -23,7 +22,8 @@ let feel = { ...DEFAULTS };
 // ── Layout constants ──────────────────────────────────────────────────────
 const CARD_W      = 260;
 const CARD_MARGIN = 32;
-const CARD_STRIDE = CARD_W + CARD_MARGIN * 2;
+const CARD_STRIDE    = CARD_W + CARD_MARGIN * 2;
+const DRAG_THRESHOLD = 8;
 
 // ── State ─────────────────────────────────────────────────────────────────
 let S = {
@@ -35,9 +35,14 @@ let S = {
   velocity: 0,
   momentumFriction: 0.94,
   mode: 'idle',
-  dragging: false,
-  dragStartX: 0, dragStartPos: 0,
-  lastDragX: 0,  lastDragT: 0,
+  pointerDown: false,
+  pointerStartX: 0,
+  pointerStartY: 0,
+  dragCommitted: false,
+  dragStartPos: 0,
+  lastDragX: 0,
+  lastDragT: 0,
+  pointerTarget: null,
   chromeDragging: false,
   chromePos: 0,
   factsOpen: false,
@@ -83,9 +88,6 @@ function buildDOM() {
         `<div class="entry-facts-text">${entry.facts}</div>` +
         `<div class="entry-facts-hint">tap to close</div>` +
       `</div>`;
-    el.addEventListener('click', () => {
-      if (i === S.targetIndex) toggleFacts();
-    });
     track.appendChild(el);
   });
   document.getElementById('label-left').textContent  = S.entries[0]?.label || '';
@@ -198,50 +200,104 @@ function render() {
     `pos: ${S.pos.toFixed(3)}  ·  index: ${S.targetIndex}  ·  dist: ${(S.pos - S.targetIndex).toFixed(3)}  ·  mode: ${S.mode}  ·  facts: ${S.factsOpen ? 'open' : 'closed'}  ·  img: ${S.activeImgState}`;
 }
 
-// ── Stage drag ────────────────────────────────────────────────────────────
+// ── Stage pointer handling (unified drag + tap) ───────────────────────────
 const stageEl = document.getElementById('stage');
 
-function startDrag(x) {
-  S.dragging = true;
-  S.dragStartX = x; S.dragStartPos = S.pos;
-  S.lastDragX = x;  S.lastDragT = performance.now();
-  S.velocity = 0;   S.mode = 'idle';
-  stageEl.classList.add('dragging');
-}
-function moveDrag(x) {
-  if (!S.dragging) return;
-  const dx = x - S.dragStartX;
-  S.pos = Math.max(-0.4, Math.min(S.entries.length - 0.6, S.dragStartPos - dx / CARD_STRIDE));
-  const now = performance.now();
-  const dt = now - S.lastDragT;
-  if (dt > 0) S.velocity = -(x - S.lastDragX) / dt * 16;
-  S.lastDragX = x; S.lastDragT = now;
-}
-function endDrag() {
-  if (!S.dragging) return;
-  S.dragging = false;
-  stageEl.classList.remove('dragging');
-  S.momentumFriction = feel.dragFriction;
-  const cap = feel.velocityCap;
-  S.velocity = Math.max(-cap, Math.min(cap, S.velocity));
-  if (Math.abs(S.velocity) > 1) S.mode = 'momentum';
-  else snapNearest();
+function onPointerDown(x, y, target) {
+  if (S.chromeDragging) return;
+  S.pointerDown    = true;
+  S.pointerStartX  = x;
+  S.pointerStartY  = y;
+  S.dragCommitted  = false;
+  S.dragStartPos   = S.pos;
+  S.lastDragX      = x;
+  S.lastDragT      = performance.now();
+  S.pointerTarget  = target;
 }
 
-stageEl.addEventListener('mousedown', e => { if (!e.target.closest('.entry')) startDrag(e.clientX); });
-window.addEventListener('mousemove',  e => { if (S.dragging) moveDrag(e.clientX); });
-window.addEventListener('mouseup',    () => endDrag());
-stageEl.addEventListener('touchstart', e => startDrag(e.touches[0].clientX), { passive: true });
-window.addEventListener('touchmove',  e => { if (S.dragging) moveDrag(e.touches[0].clientX); }, { passive: true });
-window.addEventListener('touchend',   () => endDrag());
-stageEl.addEventListener('wheel', e => {
-  e.preventDefault();
-  S.velocity += (e.deltaX || e.deltaY) * 0.5;
-  S.velocity *= feel.wheelFriction;
+function onPointerMove(x) {
+  if (!S.pointerDown || S.chromeDragging) return;
+  const dx = x - S.pointerStartX;
+  if (!S.dragCommitted && Math.abs(dx) > DRAG_THRESHOLD) {
+    S.dragCommitted = true;
+    S.velocity = 0;
+    S.mode = 'idle';
+    S.dragStartPos = S.pos + dx / CARD_STRIDE;
+    stageEl.classList.add('dragging');
+  }
+  if (S.dragCommitted) {
+    S.pos = Math.max(-0.4, Math.min(S.entries.length - 0.6, S.dragStartPos - dx / CARD_STRIDE));
+    const now = performance.now();
+    const dt  = now - S.lastDragT;
+    if (dt > 0) S.velocity = -(x - S.lastDragX) / dt * 16;
+    S.lastDragX = x;
+    S.lastDragT = now;
+  }
+}
+
+function onPointerUp(x) {
+  if (!S.pointerDown) return;
+  S.pointerDown = false;
+  stageEl.classList.remove('dragging');
+
+  if (!S.dragCommitted) {
+    const entry = S.pointerTarget?.closest('.entry');
+    if (entry) {
+      const idx = parseInt(entry.id.replace('ec', ''));
+      if (idx === S.targetIndex) {
+        toggleFacts();
+      } else {
+        S.targetIndex = idx;
+        S.velocity = 0;
+        S.mode = 'lerp';
+        closeFacts();
+      }
+    } else {
+      const vw = document.getElementById('stage').offsetWidth;
+      const posFromClick = S.pos + (S.pointerStartX - vw / 2) / CARD_STRIDE;
+      const n = S.entries.length;
+      S.targetIndex = Math.max(0, Math.min(n - 1, Math.round(posFromClick)));
+      S.velocity = 0;
+      S.mode = 'lerp';
+    }
+    return;
+  }
+
+  S.momentumFriction = feel.dragFriction;
   const cap = feel.velocityCap;
   S.velocity = Math.max(-cap, Math.min(cap, S.velocity));
-  S.momentumFriction = feel.dragFriction;
-  S.mode = 'momentum';
+  if (Math.abs(S.velocity) > 1) {
+    S.mode = 'momentum';
+  } else {
+    S.velocity = 0;
+    S.mode = 'lerp';
+  }
+}
+
+stageEl.addEventListener('mousedown', e => {
+  if (!e.target.closest('#chrome-track')) onPointerDown(e.clientX, e.clientY, e.target);
+});
+window.addEventListener('mousemove',  e => onPointerMove(e.clientX));
+window.addEventListener('mouseup',    e => onPointerUp(e.clientX));
+
+stageEl.addEventListener('touchstart', e => {
+  onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
+}, { passive: true });
+window.addEventListener('touchmove', e => {
+  if (S.dragCommitted) onPointerMove(e.touches[0].clientX);
+}, { passive: true });
+window.addEventListener('touchend', e => {
+  onPointerUp(e.changedTouches[0].clientX);
+});
+
+// ── Wheel — one tick = one card, rapid ticks accumulate ──────────────────
+stageEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dir = Math.sign(e.deltaX || e.deltaY);
+  const n = S.entries.length;
+  S.targetIndex = Math.max(0, Math.min(n - 1, S.targetIndex + dir));
+  S.velocity = 0;
+  S.mode = 'lerp';
 }, { passive: false });
 
 // ── Chrome drag ───────────────────────────────────────────────────────────
@@ -286,7 +342,6 @@ const SLIDERS = [
   { id:'sl-opacityFalloff', key:'opacityFalloff',           tv:'tv-opacityFalloff', fmt: v => v.toFixed(2) },
   { id:'sl-snapLerp',       key:'snapLerp',                 tv:'tv-snapLerp',       fmt: v => v.toFixed(2) },
   { id:'sl-dragFriction',   key:'dragFriction',             tv:'tv-dragFriction',   fmt: v => v.toFixed(2) },
-  { id:'sl-wheelFriction',  key:'wheelFriction',            tv:'tv-wheelFriction',  fmt: v => v.toFixed(2) },
   { id:'sl-velocityCap',    key:'velocityCap',              tv:'tv-velocityCap',    fmt: v => String(v) },
   { id:'sl-chromeLerp',     key:'chromeLerp',               tv:'tv-chromeLerp',     fmt: v => v.toFixed(2) },
 ];
@@ -386,14 +441,17 @@ document.querySelectorAll('.state-btn').forEach(btn => {
 // ── Init ──────────────────────────────────────────────────────────────────
 
 function resetState() {
-  const anchorIdx = Math.min(S.anchorTarget, S.fixtureSize) - 1;
-  S.entries     = buildEntries();
-  S.pos         = anchorIdx;
-  S.targetIndex = anchorIdx;
-  S.velocity    = 0;
-  S.mode        = 'idle';
-  S.factsOpen   = false;
-  S.chromePos   = S.entries.length > 1 ? anchorIdx / (S.entries.length - 1) : 0;
+  const anchorIdx   = Math.min(S.anchorTarget, S.fixtureSize) - 1;
+  S.entries         = buildEntries();
+  S.pos             = anchorIdx;
+  S.targetIndex     = anchorIdx;
+  S.velocity        = 0;
+  S.mode            = 'idle';
+  S.pointerDown     = false;
+  S.dragCommitted   = false;
+  S.chromeDragging  = false;
+  S.factsOpen       = false;
+  S.chromePos       = S.entries.length > 1 ? anchorIdx / (S.entries.length - 1) : 0;
   updateAnchorUI();
   document.getElementById('fv-size').textContent = S.fixtureSize;
 }

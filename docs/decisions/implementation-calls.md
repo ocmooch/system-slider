@@ -63,6 +63,8 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 
 **`onPointerDown` touches nothing** — No mode or velocity changes on pointer down. The animation loop continues uninterrupted through the full pointer-down/up lifecycle. Drag commitment (threshold exceeded) is the earliest point at which momentum is cancelled; a tap that never commits never interrupts anything.
 
+**Between-card tap never toggles facts** — Between-card taps always navigate; they never call `toggleFacts()`. Only a direct hit on the active card's element triggers the facts toggle. This avoids ambiguity when the active card is the spatially nearest card to the click.
+
 **Between-card tap resolves from click position, not `S.pos`** — In idle state, `S.pos` is exactly at an integer, so `Math.round(S.pos)` always resolves to the current card regardless of where the tap landed. The correct formula inverts the render transform: `posFromClick = S.pos + (S.pointerStartX - vw/2) / CARD_STRIDE`, then `Math.round(posFromClick)` gives the spatially nearest card.
 
 **Low-velocity committed drag preserves `targetIndex`** — On drag release with velocity ≤ 1, `S.targetIndex` is preserved and `mode = 'lerp'` is set directly rather than calling `snapNearest()`. `snapNearest()` re-targets to `Math.round(S.pos)`, which during a mid-animation micro-drag could snap to the previous card instead of the intended destination.

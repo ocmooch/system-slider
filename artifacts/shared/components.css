@@ -9,7 +9,7 @@
   display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 12px;
   will-change: transform, opacity;
-  pointer-events: none;
+  pointer-events: auto;
 }
 .entry.active { background: var(--bg-card-active); border-color: var(--border-active); }
 .entry-emoji { font-size: 48px; line-height: 1; }

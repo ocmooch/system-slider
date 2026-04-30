@@ -8,13 +8,12 @@ const DEFAULTS = {
   scaleFalloff:   0.48,
   opacityFalloff: 0.60,
   dragFriction:   0.94,
-  wheelFriction:  0.86,
   velocityCap:    60,
   chromeLerp:     0.12,
 };
 const SCOPE_DEFAULTS = {
   u1r: { snapLerp: 0.07 },
-  u1:  { scaleFalloff: 0.48, opacityFalloff: 0.60, dragFriction: 0.94, wheelFriction: 0.86, velocityCap: 60 },
+  u1:  { scaleFalloff: 0.48, opacityFalloff: 0.60, dragFriction: 0.94, velocityCap: 60 },
   u2:  { chromeLerp: 0.12 },
 };
 let feel = { ...DEFAULTS };
@@ -291,7 +290,6 @@ const SLIDERS = [
   { id:'sl-scaleFalloff',   key:'scaleFalloff',   tv:'tv-scaleFalloff',   fmt: v => v.toFixed(2) },
   { id:'sl-opacityFalloff', key:'opacityFalloff', tv:'tv-opacityFalloff', fmt: v => v.toFixed(2) },
   { id:'sl-dragFriction',   key:'dragFriction',   tv:'tv-dragFriction',   fmt: v => v.toFixed(2) },
-  { id:'sl-wheelFriction',  key:'wheelFriction',  tv:'tv-wheelFriction',  fmt: v => v.toFixed(2) },
   { id:'sl-velocityCap',    key:'velocityCap',    tv:'tv-velocityCap',    fmt: v => String(v) },
   { id:'sl-chromeLerp',     key:'chromeLerp',     tv:'tv-chromeLerp',     fmt: v => v.toFixed(2) },
 ];
