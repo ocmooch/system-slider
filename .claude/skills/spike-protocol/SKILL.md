@@ -1,6 +1,6 @@
 ---
 name: spike-protocol
-description: Structured evaluation protocol for spike sessions. Manually invoked via /spike-protocol or when a user starts a spike (e.g., "begin a spike for U3", "start the pre-build declaration for U3"). Governs the full session: pre-build declaration → artifact generation → browser evaluation → post-build summary. Every spike session follows this protocol.
+description: Structured evaluation protocol for spike sessions. Manually invoked via /spike-protocol or when a user starts a spike (e.g., "begin a spike for U3", "start the pre-build declaration for U3") or re-enters a prior spike (e.g., "re-entry on U3", "fix the drag behavior in U3"). Governs the full session: pre-build declaration → artifact generation → browser evaluation → post-build summary. Every spike session follows this protocol. Mid-session continuations (e.g., "begin the post-build summary") do not re-invoke the full gate structure.
 ---
 
 # Spike Protocol
@@ -26,6 +26,8 @@ Every spike must have all five elements before a session begins:
 ## Gate structure
 
 ### Pre-build declaration (mandatory before any code is written)
+
+Ensure current `docs/_progress.md` state is in context before proceeding — read it if not already present in this session. The pre-build declaration requires accurate knowledge of existing component statuses and any provisional adapter contracts from adjacent components.
 
 Fill out `pre-build-template.md` inline in chat before generating any artifact. State all of the following:
 
@@ -74,7 +76,7 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 | `post-build-template.md` | Template for the post-build summary gate |
 | `docs/_progress.md` | Living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
 
-Spike artifacts are saved to the repo root as `{component-id}-{descriptor}.html` (e.g., `u3-entry-card.html`).
+Spike artifacts live in `artifacts/{spike-id}/` — see artifact-standards for directory structure and symlink construction.
 
 ---
 
