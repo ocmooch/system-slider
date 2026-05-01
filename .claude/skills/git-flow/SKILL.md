@@ -40,10 +40,9 @@ git checkout -b feature/<name>
 ### Finishing work
 
 1. Commit changes on the feature branch
-2. **Validate before promoting** — run any applicable tests or evaluations on the feature branch before opening a PR:
-   - For skill changes: run `/skill-eval <skill-name>` and resolve all high-severity gaps
-   - For artifact changes: open the artifact in a browser and verify the golden path
-   - Do not open a PR until validation is complete
+2. **Check for validation prerequisites** — inspect the diff for change types and note any validation needs in the session summary; do not invoke other skills or run evaluations:
+   - Skill files modified → surface in summary: skill-eval recommended
+   - Artifact files modified → surface in summary: browser verification recommended
 3. Push feature branch to remote: `git push origin feature/<name>`
 4. Open PR targeting `dev`
 5. After merge: pull `dev` locally, confirm it looks right
@@ -72,10 +71,23 @@ gh pr create --base main --head dev --title "<title>"
 
 ---
 
+## Session summary
+
+Deliver an inline summary at the close of every git-flow run:
+
+- **Actions taken** — branches created, commits made, PRs opened/merged, syncs performed
+- **Pending validation** — any non-git requirements observed from the diff (skill-eval needed, browser verification needed, etc.) to be addressed by the user or another agent
+- **Final state** — current branch and working tree status at exit
+
+Keep the summary in bullet form. Do not invoke other skills or take non-git actions — surface them here instead.
+
+---
+
 ## Exit condition
 
 A git workflow operation is complete when:
-1. Validation was completed on the feature branch before the PR was opened (skill-eval for skill changes; browser verification for artifact changes)
+1. All requested git operations have been executed
 2. The PR targeted `dev`, not `main`
 3. The feature branch has been merged and the target branch is updated on remote
 4. The local working tree is checked out to `dev` (or `main` if this was a `dev` → `main` promotion)
+5. A session summary was delivered covering actions taken, any pending validation needs, and final working tree state
