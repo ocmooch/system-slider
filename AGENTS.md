@@ -1,99 +1,66 @@
 # AGENTS.md / CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) and other AI coding agents when working with code in this repository. `CLAUDE.md` is a symlink to this file — `AGENTS.md` is the source of truth.
+`CLAUDE.md` is a symlink to this file.
 
 ## Project
 
-`system-slider` is a UI prototyping project for a horizontally-scrolling, snapping entry slider. Work happens through **spike artifacts** — standalone HTML files generated from shared scaffold references and evaluated for feel/interaction quality before values are locked in.
+`system-slider` is a UI prototyping project for a horizontally-scrolling, snapping entry slider. Work proceeds through **spike artifacts** — multi-file HTML/CSS/JS components assembled from shared scaffold references and evaluated for feel/interaction quality before values are locked in.
 
 ## Stack
 
-- **Artifacts** — modular structure: `artifacts/{spike-id}/` containing `index.html`, `spike.css`, `spike.js`; shared scaffold in `artifacts/shared/`; served via `npm run dev`
-- **Styles** — CSS custom properties (design tokens in `artifacts/shared/base.css`); spike-specific styles in `spike.css`
-- **Logic** — vanilla JavaScript; `requestAnimationFrame` animation loop, DOM events; globals-based (no ES modules)
-- **Dev environment** — WSL2 + VS Code (WSL extension); run `npm run dev` then open `http://localhost:3001/artifacts/{spike-id}/`
-- **Generation** — Claude Code CLI; artifact-standards skill provides the canonical scaffold
+- **Artifacts** — `artifacts/{spike-id}/` (index.html, spike.css, spike.js); shared scaffold in `artifacts/shared/`; served via `npm run dev` at `http://localhost:3001/artifacts/{spike-id}/`
+- **Styles** — CSS custom properties; design tokens in `artifacts/shared/base.css`; spike-specific overrides in `spike.css`
+- **Logic** — vanilla JS; globals-based (no ES modules)
+- **Generation** — Claude Code CLI using artifact-standards skill as canonical scaffold reference
 
 ## Repo structure
 
 ```
 artifacts/
-  shared/                          — live shared files (base.css, components.css, tuning-panel.css/.js, fixture.js)
-  {spike-id}/                      — one directory per spike (index.html, spike.css, spike.js)
-.claude/skills/artifact-standards/ — scaffold documentation and feel-values table (human-readable reference)
+  shared/                          — base.css, components.css, tuning-panel.css/.js, fixture.js
+  {spike-id}/                      — index.html, spike.css, spike.js
+.claude/skills/artifact-standards/ — scaffold documentation and feel-values table
 docs/adr/                          — Architecture Decision Records
 docs/decisions/                    — session-level implementation calls log
-docs/architecture.md               — adapter pattern, design vision, state, scroll, constants, adapter contracts (read on demand — see Architecture reference section)
+docs/architecture.md               — adapter pattern, design vision, state, scroll, constants, adapter contracts (read on demand)
 docs/architecture/api.md           — API calls, JSON schema, image sourcing, loading strategy (consult during A and S3/S4 sessions)
 docs/_progress.md                  — living component tracking (statuses, session notes, provisional adapter contracts)
 docs/roadmap.md                    — phase-by-phase development sequence and current position
 ```
 
-No application source code — artifacts are generated on demand from the skill references.
+Application source not yet scaffolded; codebase contains only spike artifacts and shared scaffold.
 
 ## Architecture reference
 
-`docs/architecture.md` covers: design vision, adapter pattern and interfaces, state management shape, scroll implementation, configuration constants, and adapter contract lifecycle.
+`docs/architecture.md` covers: design vision, adapter pattern and interfaces, state management, scroll implementation, configuration constants, and adapter contract lifecycle.
 
-**Read when:** working on adapter boundaries (`useSliderScroll`, `useAppState`, `fetchEntryImage`, cache interface); designing or promoting adapter contracts; implementing any A-series or S-series component; introducing a new numeric constant (check the constants table first); or when the design vision is directly relevant to a task.
+**Read when:** adapter boundary work (`useSliderScroll`, `useAppState`, `fetchEntryImage`, cache interface); contract design or promotion; A-series or S-series component implementation; introducing a new numeric constant; design vision questions.
 
-**Skip for:** spike artifact generation, CSS/JS edits in existing artifacts, documentation updates, and git operations.
+**Skip for:** spike artifact generation, CSS/JS edits, documentation updates, git operations.
 
-Access: `Read docs/architecture.md` or use `#docs/architecture.md` in a prompt for a single-turn reference.
+Access: `Read docs/architecture.md` or `#docs/architecture.md` for a single-turn reference.
 
 ## Commands
 
-### Session
-
 ```bash
-wsl                        # enter WSL from PowerShell
-cd ~/system-slider         # navigate to project
-code .                     # open VS Code (WSL extension required)
+npm run dev    # start dev server at http://localhost:3001
 ```
-
-```bash
-exit                       # exit WSL
-wsl --shutdown             # optional: free memory
-```
-
-### Git
-
-```bash
-git status
-git log --oneline
-git add <file>
-git commit -m "message"
-git push
-```
-
-All AI-assisted commits must include the trailers defined in the global `~/.claude/CLAUDE.md`.
-
-### Artifacts
-
-```bash
-npm run dev                # start dev server at http://localhost:3001
-# then open http://localhost:3001/{spike-id}/
-```
-
-Spike artifacts are generated by Claude Code on demand. Each spike lives in `artifacts/{spike-id}/` as `index.html` + `spike.css` + `spike.js`. Shared scaffold files live in `artifacts/shared/` and are imported by all spikes.
 
 ## Skill: artifact-standards
 
-Auto-invoked when generating any spike artifact. Contains the canonical scaffold for all spikes:
+Auto-invoked when generating any spike artifact. Canonical scaffold reference:
 
 | File | Contents |
 |---|---|
 | `css-variables.md` | Color palette (CSS custom properties) and base reset |
 | `components.md` | Entry cards, slider chrome, debug bar — CSS and markup |
-| `tuning-panel.md` | Tuning panel — structure, all CSS, markup template, control behaviors |
+| `tuning-panel.md` | Tuning panel — structure, CSS, markup template, control behaviors |
 | `feel-values.md` | Confirmed feel value defaults (single source of truth) |
 | `fixture.md` | 15-entry fixture data pool, runtime behavior, boundary test cases |
 
-**Always consult `feel-values.md` before generating an artifact.** New spikes append their confirmed feel values to that table at spike close.
+**Always consult `feel-values.md` before generating an artifact.** New spikes append confirmed feel values at spike close.
 
 ## Application stack
-
-The application (not yet scaffolded) targets this stack:
 
 | Layer | Technology |
 |---|---|
@@ -109,18 +76,28 @@ The application (not yet scaffolded) targets this stack:
 
 ## Hardcoded example responses
 
-UI is built against hardcoded JSON before prompt engineering begins — decouples UI development from API reliability. Three examples exist in `docs/.support-ref/.migration/example-responses.json`:
+UI is built against hardcoded JSON before prompt engineering — decouples UI from API reliability. Three examples in `docs/.support-ref/.migration/example-responses.json`:
 
-- `"Bicycle"` — mechanical complexity axis; clean mid-placement
+- `"Bicycle"` — mechanical complexity axis; mid-placement
 - `"Observable Universe"` — physical size axis; `is_extreme: true` case
-- `"Democracy"` — non-physical axis; participation demanded from individuals
+- `"Democracy"` — non-physical axis
 
-Each conforms fully to the schema defined in `docs/architecture/api.md`, including `thumbnail`, `reframe_suggestions`, `search_term` per entry, and one-sentence axis-aware `facts` for the anchor entry. `sort_options` omitted pending post-MDS schema design.
+**Strip `_label`** (dev-only key) before any component consumes this data.
 
-**Note:** example JSON contains a `_label` dev-only key (underscore-prefixed). Strip before any component consumes this data.
+## Git branch model
+
+```
+main ← stable; receives merges from dev only
+  └── dev ← integration; receives merges from feature branches only
+        └── feature/<name> ← all work; always cut from dev
+```
+
+- PRs always target `dev`, never `main` directly
+- `dev` → `main` is an explicit promotion step, never implicit
+- Validate before opening a PR: `/skill-eval` for skill changes; browser verification for artifact changes
 
 ## Conventions
 
-- **ADRs** live in `docs/adr/`. Add one when making a significant architectural decision. File as `docs/adr/NNN-short-title.md` (zero-padded). MADR-lite format: title, `Date` and `Status` fields, then `## Context`, `## Decision`, and `## Consequences` sections.
-- **Spike artifacts** are static HTML snapshots. When confirmed feel values change, prior artifacts become stale — re-engaging a prior spike requires generating a fresh artifact from current values in `feel-values.md`.
-- **Custom skills** for Claude Code go in `.claude/skills/`. Each skill is a markdown file describing a repeatable task the agent should know how to perform.
+- **ADRs** — `docs/adr/NNN-short-title.md` (zero-padded). MADR-lite: title, `Date`, `Status`, then `## Context`, `## Decision`, `## Consequences`.
+- **Spike artifacts** — generated files; stale when feel values change. Regenerate from current `feel-values.md`.
+- **AI-assisted commits** — trailers required per `~/.claude/CLAUDE.md`.
