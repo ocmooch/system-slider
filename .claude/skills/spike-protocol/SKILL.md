@@ -27,6 +27,8 @@ Every spike must have all five elements before a session begins:
 
 ### Pre-build declaration (mandatory before any code is written)
 
+Ensure current `docs/_progress.md` state is in context before proceeding — read it if not already present in this session. The pre-build declaration requires accurate knowledge of existing component statuses and any provisional adapter contracts from adjacent components.
+
 Fill out `pre-build-template.md` inline in chat before generating any artifact. State all of the following:
 
 - Component ID and name
