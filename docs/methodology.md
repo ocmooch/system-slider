@@ -22,7 +22,6 @@ Six Claude Code custom skills in `.claude/skills/`. Each has a `SKILL.md` that d
 | `artifact-standards` | reference | Auto-invokes when generating or regenerating a spike artifact |
 | `directed-delegation` | governance | Any S or U component session by default; A sessions run outside DD |
 | `contract-lifecycle` | governance | When a component's contract status changes, or when debugging integration failures |
-| `git-flow` | governance | Any branching, PR, or merge operation |
 | `skill-eval` | protocol | Manually invoked to evaluate a target skill |
 
 Skills are evaluated with `skill-eval` before merging changes. The evaluation produces a structured four-section report (trigger audit, output audit, exit condition audit) and a gaps table.
@@ -85,7 +84,7 @@ Governed by the `contract-lifecycle` skill. Three stages:
 
 ## Branching
 
-`feature → dev → main`. Feature branches always cut from `dev`. PRs always target `dev`. `dev → main` is an explicit promotion step, never implicit. Governed by `git-flow` skill.
+`feature → dev → main`. Feature branches always cut from `dev`. PRs always target `dev`. `dev → main` is an explicit promotion step, never implicit.
 
 Skill changes are validated with `skill-eval` before a PR is opened. Artifact changes are verified in the browser before a PR is opened.
 
