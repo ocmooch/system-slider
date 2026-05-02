@@ -84,20 +84,9 @@ UI is built against hardcoded JSON before prompt engineering — decouples UI fr
 
 **Strip `_label`** (dev-only key) before any component consumes this data.
 
-## Git branch model
-
-```
-main ← stable; receives merges from dev only
-  └── dev ← integration; receives merges from feature branches only
-        └── feature/<name> ← all work; always cut from dev
-```
-
-- PRs always target `dev`, never `main` directly
-- `dev` → `main` is an explicit promotion step, never implicit
-- Validate before opening a PR: `/skill-eval` for skill changes; browser verification for artifact changes
-
 ## Conventions
 
 - **ADRs** — `docs/adr/NNN-short-title.md` (zero-padded). MADR-lite: title, `Date`, `Status`, then `## Context`, `## Decision`, `## Consequences`.
 - **Spike artifacts** — generated files; stale when feel values change. Regenerate from current `feel-values.md`.
+- **PRs** — remind the user to validate before opening: `/skill-eval` for skill changes; browser verification for artifact changes.
 - **AI-assisted commits** — trailers required per `~/.claude/CLAUDE.md`.
