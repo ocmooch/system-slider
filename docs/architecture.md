@@ -45,7 +45,7 @@ See also: `docs/adr/001-adapter-pattern.md`
 | useReducer + useContext | `useAppState` hook | Zustand |
 | Custom scroll logic | `useSliderScroll` hook | Framer Motion scroll utilities |
 | Wikimedia image lookup | `fetchEntryImage(searchTerm)` | Generative API (fal.ai, Replicate) |
-| In-memory cache | `cache.get` / `cache.set` interface | Redis, Upstash |
+| Next.js `use cache` (Next.js 15) | `cache.get` / `cache.set` interface | Redis, Upstash |
 
 **Discipline:** Adapter interfaces are designed after the native implementation exists and its I/O is understood — not before. The implementation informs the interface.
 
@@ -106,7 +106,7 @@ All defined in a single constants file. Never inline these values.
 | `STAR_LAYERS` | 3 | Parallax depth layers |
 | `ENABLE_STAR_FIELD` | true | Toggle for debugging |
 | `MAX_TOKENS_SPECTRUM` | TBD | Profile during prompt engineering; est. 5000–6000 |
-| `CACHE_MAX_SIZE` | 100 | Max server-side in-memory cache entries |
+| `CACHE_MAX_SIZE` | 100 | Max cache entries for Redis/Upstash tier; baseline uses Next.js `use cache` — in-memory process-local cache is not valid on Vercel serverless |
 
 > All TBD values require measurement during prompt engineering. Do not set production values before profiling.
 

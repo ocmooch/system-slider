@@ -22,6 +22,10 @@ Companion: `docs/architecture.md` (core rules — adapter pattern, state, scroll
 }
 ```
 
+**Security:**
+- Enforce max input length at the API route boundary (200 chars) before forwarding to Claude
+- Pass user input in the `user` message turn only — never interpolate raw input into the system prompt
+
 ### Call 2 — Full spectrum generation
 
 **Purpose:** Generate the complete spectrum for a validated, confirmed concept
@@ -41,6 +45,14 @@ Companion: `docs/architecture.md` (core rules — adapter pattern, state, scroll
 - **Anchor facts:** Return one-sentence, axis-aware facts for the anchor entry in Call 2. All other entry facts are `null` and loaded on demand via Call 3.
 - **Respond only in valid JSON** matching the schema below.
 
+**Security:**
+- Rate limiting required before forwarding to Anthropic — options: Vercel Edge rate limiting, Upstash Ratelimit, or IP-keyed sliding window in middleware
+- Pass user input in the `user` message turn only — never interpolate raw input into the system prompt
+- Validate JSON response against Zod schema before state hydration; reject and surface an error rather than hydrating with malformed output
+
+**Performance (consideration):**
+- At an estimated 5000–6000 tokens, synchronous Call 2 blocks loading state for several seconds; streaming API allows progressive spectrum hydration without changing the schema contract
+
 ### Call 3 — Facts on demand (batch)
 
 **Purpose:** Retrieve contextual facts for the settled entry and neighbors
@@ -49,6 +61,7 @@ Companion: `docs/architecture.md` (core rules — adapter pattern, state, scroll
 **Receives:** Active framing identifier — facts must be written through the lens of the current framing
 **Cache check first:** If all entries in the batch are already cached, skip the call entirely
 **Returns:** `{ results: Array<{ id: string, facts: string }> }`
+**Validation:** Parse response against Zod schema before merging into state — clean error boundary for partial/malformed responses without crashing the facts panel
 **Caching:** Results stored in app state keyed by `entryId + framingId`; revisiting a cached entry costs no API call
 
 ---
@@ -106,6 +119,8 @@ Image sourcing is wrapped behind the `fetchEntryImage` adapter.
 2. Client queries Wikimedia Commons API via `fetchEntryImage(searchTerm)` adapter
 3. First usable result displayed
 4. Fallback: emoji or styled text label — must look intentional, not broken
+
+**Note:** Route `fetchEntryImage` through a Next.js Route Handler rather than calling Wikimedia client-side — normalizes CORS handling and simplifies future adapter swap to generative APIs that require server-side key auth.
 
 ### Future state
 

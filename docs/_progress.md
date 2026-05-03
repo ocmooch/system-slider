@@ -240,7 +240,7 @@ In-memory cache for Call 2 responses.
 
 **Adapter boundary:** Cache logic behind simple interface. Redis/Upstash swap requires changes in one file only.
 
-**Note:** Dies on every Vercel deploy — expected behavior for demo. Document in project space.
+**Note:** Dies on every Vercel deploy — expected behavior for demo. Document in project space. `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed.
 
 **Exit condition:** Repeated calls for same concept + framing hit cache, not API.
 
@@ -261,6 +261,7 @@ Server-side only. API key never in client bundle.
 ### A1 — Call 1: Pre-flight Validation
 **Scope:** Input normalization, correction, ambiguity detection
 **Returns:** `{ valid, corrected_input, suggestions? }`
+**Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
 **Status:** `not started`
 **Session notes:** —
 
@@ -270,6 +271,7 @@ Server-side only. API key never in client bundle.
 **Scope:** Full spectrum generation for validated concept + framing; self-validation prompt behavior; anchor facts included; JSON schema compliance
 **Model:** claude-sonnet-4-20250514
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
+**Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
 **Status:** `not started`
 **Session notes:** —
 
@@ -316,6 +318,10 @@ Parallel workstream. UI built against hardcoded responses first.
 **Axis sort feature** — fully specified and deferred to post-MDS. Schema shape for `sort_options` to be designed when scoped.
 
 **Persistent warm cache** — in-memory for MVP; abstract interface already defined for easy swap to Redis / Upstash.
+
+**ADR-012 (prompt injection mitigation)** — no ADR created yet; cut at A1 or A2 session if a rationale record is wanted for the security controls in `docs/architecture/api.md`.
+
+**`CACHE_MAX_SIZE` review** — value kept at 100; revisit during S5 design once Redis/Upstash tier is scoped; may be revised or removed.
 
 **Image sourcing evolution** — `fetchEntryImage` adapter defined now. Generative API as future fill-in.
 
