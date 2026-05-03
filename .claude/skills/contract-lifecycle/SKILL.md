@@ -9,16 +9,6 @@ Governs how adapter contracts are recorded, promoted, and protected across the t
 
 ---
 
-## Lineage
-
-This project uses a variant of **hexagonal architecture** (Alistair Cockburn, ~2005), also called ports and adapters. The application core is isolated from external dependencies — UI, databases, third-party services, APIs — via interfaces called *ports*, with concrete implementations called *adapters*. The core never calls external dependencies directly; it calls a port, and an adapter fulfills the contract.
-
-The adapter terminology throughout this project — "the app never calls external tools directly," named adapter hooks, formal contract recording — is straight from this tradition.
-
-The **contract lifecycle** (provisional → built → verified, with reversion-on-change) is this project's contribution beyond vanilla hexagonal architecture. Most teams using ports and adapters treat contracts as informally evolving until they crystallize. The three-stage promotion model with conservative reversion is more rigorous than common practice, adapted from **Consumer-Driven Contracts** — the principle that a contract is not authoritative until tested against real integration behavior, not just declared intent.
-
----
-
 ## Lifecycle Stages
 
 **Provisional → Built → Verified**

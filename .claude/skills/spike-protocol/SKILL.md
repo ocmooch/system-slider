@@ -90,7 +90,7 @@ A spike is feel-dependent if it includes any constant whose correct value can on
 
 Feel-dependent spikes require a tuning panel. Scope: feel values only — friction, snap, falloff, velocity cap. Structural values are excluded. Structural boundary conditions are tested via fixture controls (array size slider, anchor position stepper), not feel value rows. Tuning panel default state: collapsed — first action with a scroll spike is to scroll it, not read parameter values.
 
-Tuning panel block structure: current-spike block (expanded, owns only this spike's feel values) + inherited blocks for prior spikes (collapsed, reduced opacity). Inherited scope label pattern: `inherited · {spike-id} {spike-name}`. Each block has its own defaults reset button; footer has a global reset.
+Tuning panel block structure: see `artifact-standards/tuning-panel.md`.
 
 ---
 
@@ -98,9 +98,7 @@ Tuning panel block structure: current-spike block (expanded, owns only this spik
 
 Re-engaging a prior spike requires generating a fresh artifact from current `feel-values.md` values. Old artifacts are development history, not living tools — no runtime mechanism exists for them to fetch updated values.
 
-Re-entry fix sequence: isolated spike artifact first, then port via explicit porting checklist. Re-entry work is recorded by amending the existing session notes in `docs/_progress.md` for that component — not as a new entry.
-
-If a re-entry changes a verified adapter contract: revert component status to `built` and require full re-verification before restoring `verified`. Single conservative rule — cost of unnecessary re-verification is time; cost of missed cascade effects is harder to recover from.
+Fix sequence and reversion discipline: see `contract-lifecycle`.
 
 ---
 
