@@ -47,6 +47,10 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | 12 | Prompt engineering iteration | not started |
 | 13 | Wire up Call 3 with request queue (A3, S3) | not started |
 
+**Phase 3 notes:**
+- Step 11: Consider cutting ADR-012 (prompt injection mitigation) at the A1 or A2 session — security controls are specified in `docs/architecture/api.md`; ADR only if a formal rationale record is wanted.
+- Step 11 (S5, alongside A2): `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed.
+
 ---
 
 ## Phase 4 — Polish

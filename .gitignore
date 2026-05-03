@@ -1,3 +1,20 @@
 # Internal workspace and AI collaboration files
 docs/.support-ref/
 system-slider.code-workspace
+
+# Dependencies
+node_modules/
+
+# Environment files — never commit real values
+.env
+.env.local
+.env.*.local
+
+# Build output
+.next/
+dist/
+out/
+
+# OS noise
+.DS_Store
+Thumbs.db
