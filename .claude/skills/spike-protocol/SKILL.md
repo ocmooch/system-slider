@@ -38,7 +38,9 @@ Fill out `pre-build-template.md` inline in chat before generating any artifact. 
 - If feel-dependent: list each feel value to be tuned and its starting point
 - Provisional adapter contract: expected input, exposed output
 
-The declaration is a commitment. If scope needs to change mid-spike, stop and revise the declaration before continuing.
+After the declaration is approved, write it to `artifacts/{spike-id}/pre-build.md` before generating any code. This file is the artifact's associated generation prompt and declaration of record — it enables a track record of how each artifact was scoped and allows the declaration to be edited and re-run if scope changes.
+
+The declaration is a commitment. If scope needs to change mid-spike, stop and revise both the inline declaration and `artifacts/{spike-id}/pre-build.md` before continuing.
 
 ### Evaluation checkpoint rule (applies at every evaluation touchpoint)
 
@@ -83,7 +85,7 @@ After completing the summary inline, write it to `artifacts/{spike-id}/post-buil
 | `pre-build-template.md` | Template for the pre-build declaration gate |
 | `exit-condition-template.md` | Template for the exit condition checkpoint — filled out after browser evaluation, before post-build summary |
 | `post-build-template.md` | Template for the post-build summary gate |
-| `artifacts/{spike-id}/pre-build.md` | Completed pre-build declaration — written after approval, before code generation |
+| `artifacts/{spike-id}/pre-build.md` | Completed pre-build declaration for this artifact — written after approval, before code generation; track record of generation prompt and scope |
 | `artifacts/{spike-id}/exit-condition.md` | Completed exit condition evaluation — written after browser evaluation, before post-build summary |
 | `artifacts/{spike-id}/post-build.md` | Completed post-build summary — written at spike close; completes the three-file audit trail |
 | `docs/_progress.md` | Living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
@@ -117,7 +119,7 @@ Fix sequence and reversion discipline: see `contract-lifecycle`.
 ## Exit condition
 
 A spike session is complete when:
-1. The pre-build declaration (pre-build-template.md) was filled out inline in chat and approved before any code was written
+1. The pre-build declaration (pre-build-template.md) was filled out inline in chat, approved, and written to `artifacts/{spike-id}/pre-build.md` before any code was written
 2. The spike artifact was generated and evaluated in the browser against the declared exit condition; the exit condition result was written to `artifacts/{spike-id}/exit-condition.md`
 3. The post-build summary (post-build-template.md) has been completed inline in chat and written to `artifacts/{spike-id}/post-build.md`
 4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
