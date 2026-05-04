@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 2 complete (steps 8–9 spike complete). S3 timing feel spiked out of sequence. Phase 3 not yet started.
+**Current position:** Phase 2 complete (steps 8–9 spike complete). S3 timing feel spiked out of sequence. Phase 3 in progress — S4 spike artifact built and under browser evaluation.
 
 ---
 
@@ -42,7 +42,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 
 | Step | Work | Status |
 |---|---|---|
-| 10 | Wire up Wikimedia image lookup via fetchEntryImage adapter (S4) | not started |
+| 10 | Wire up Wikimedia image lookup via fetchEntryImage adapter (S4) | spike in progress |
 | 11 | Wire up Call 1 and Call 2 API routes (A1, A2) | not started |
 | 12 | Prompt engineering iteration | not started |
 | 13 | Wire up Call 3 with request queue (A3, S3) | not started |
