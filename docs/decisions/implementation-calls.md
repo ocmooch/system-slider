@@ -86,3 +86,19 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **`inputHint` clears on first keystroke** — Hint shown after correction rejection ("phrases must be interpretable to continue") disappears as soon as the user starts typing, avoiding a persistent display that reads as a blocking error state.
 
 **Fixture B strategy: mock case selector overrides typed input** — The fixture selector drives the Call 1 mock response type regardless of input field content. Input field remains editable for flow evaluation; response type is fixture-controlled. Language-quality logic (spell correction, search-engine-style disambiguation) is a future implementation requirement — approximated by fixture for spike purposes.
+
+---
+
+## S4 — Image Sourcing
+
+**Sort candidates by `page.index`, not object key order** — Wikimedia `query.pages` is a keyed object whose iteration order is arbitrary. Each page has an `index` field reflecting its search-result rank. Sorting by ascending index ensures the highest-relevance result wins, not a random entry from the batch.
+
+**Strip query strings before extension validation** — Wikimedia source URLs frequently include suffixes like `?width=480`. Without `url.split('?')[0]`, the extension regex silently skips valid jpg/png/webp files whose path ends before the `?`.
+
+**Prefer `thumburl` over source `url` for display** — The API returns a 480px-wide `thumburl` when `iiurlwidth=480` is set. This avoids loading multi-MB originals. `thumburl` is always present when the parameter is set and the image is renderable.
+
+**Cache null results with `__null__` sentinel** — `sessionStorage.getItem` returns `null` for both missing keys and stored nulls. A sentinel string distinguishes "this term was fetched and returned nothing" from "this term has never been fetched," preventing redundant re-fetches for confirmed misses.
+
+**Do not cache network/HTTP errors** — Only resolved fetches (success or known null) are written to sessionStorage. Transient failures (network drop, 5xx) return `{ url: null, fromCache: false }` without writing, so a retry on next load will re-attempt the request.
+
+**Test term descriptiveness is load-bearing for hit rate** — Spike used multi-word descriptive phrases matching the expected style of Call 2 `search_term` output (e.g., `"classic bicycle side view"` over `"bicycle"`). The adapter is a pass-through — it does not enrich search terms. Hit rate depends on prompt engineering producing good `search_term` values in Call 2 output.
