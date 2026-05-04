@@ -13,7 +13,17 @@ const TEST_TERMS = [
 
 // ── Adapter ────────────────────────────────────────────────────────────────
 
+const CACHE_PREFIX = 's4:img:';
+const CACHE_NULL   = '__null__';
+
 async function fetchEntryImage(searchTerm) {
+  const cacheKey = CACHE_PREFIX + searchTerm;
+
+  const stored = sessionStorage.getItem(cacheKey);
+  if (stored !== null) {
+    return { url: stored === CACHE_NULL ? null : stored, fromCache: true };
+  }
+
   const endpoint =
     'https://commons.wikimedia.org/w/api.php' +
     '?action=query' +
@@ -23,28 +33,37 @@ async function fetchEntryImage(searchTerm) {
     '&gsrlimit=20' +
     '&prop=imageinfo' +
     '&iiprop=url' +
+    '&iiurlwidth=480' +
     '&format=json' +
     '&origin=*';
 
   try {
     const resp = await fetch(endpoint);
-    if (!resp.ok) return null;
+    if (!resp.ok) { sessionStorage.setItem(cacheKey, CACHE_NULL); return { url: null, fromCache: false }; }
 
     const data = await resp.json();
     const pages = data?.query?.pages;
-    if (!pages) return null;
+    if (!pages) { sessionStorage.setItem(cacheKey, CACHE_NULL); return { url: null, fromCache: false }; }
 
     // Sort by search-result index so first result wins, not arbitrary object key order
     const sorted = Object.values(pages).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     const usable = /\.(jpe?g|png|webp)$/i;
 
     for (const page of sorted) {
-      const imgUrl = page?.imageinfo?.[0]?.url;
-      if (imgUrl && usable.test(imgUrl.split('?')[0])) return imgUrl;
+      const info = page?.imageinfo?.[0];
+      const url  = info?.url;
+      // Validate source URL to exclude PDFs/SVGs; thumburl for those ends in .pdf.jpg
+      if (url && usable.test(url.split('?')[0])) {
+        const displayUrl = info.thumburl || url;
+        sessionStorage.setItem(cacheKey, displayUrl);
+        return { url: displayUrl, fromCache: false };
+      }
     }
-    return null;
+
+    sessionStorage.setItem(cacheKey, CACHE_NULL);
+    return { url: null, fromCache: false };
   } catch {
-    return null;
+    return { url: null, fromCache: false };
   }
 }
 
@@ -70,7 +89,7 @@ function createCard(term, index) {
   return card;
 }
 
-function resolveCard(index, imageUrl) {
+function resolveCard(index, imageUrl, fromCache) {
   const dot     = document.getElementById('dot-' + index);
   const status  = document.getElementById('status-' + index);
   const imgWrap = document.getElementById('img-wrap-' + index);
@@ -81,7 +100,7 @@ function resolveCard(index, imageUrl) {
     status.className = 'status-text found';
     // Shorten display URL — keep the path after the /commons/ prefix
     const short = imageUrl.replace('https://upload.wikimedia.org/wikipedia/commons/', '…/commons/');
-    status.textContent = short;
+    status.textContent = short + (fromCache ? '  (cached)' : '');
     card.classList.add('has-image');
 
     const img  = document.createElement('img');
@@ -93,7 +112,7 @@ function resolveCard(index, imageUrl) {
   } else {
     dot.className    = 'status-dot null';
     status.className = 'status-text null-text';
-    status.textContent = 'null — no jpg/png/webp found';
+    status.textContent = 'null — no jpg/png/webp found' + (fromCache ? '  (cached)' : '');
     card.classList.add('is-null');
     showNull(imgWrap, 'no usable result');
   }
@@ -121,7 +140,7 @@ function init() {
 
   // Fire all six fetches in parallel; each resolves its card independently
   TEST_TERMS.forEach((term, i) => {
-    fetchEntryImage(term).then(url => resolveCard(i, url));
+    fetchEntryImage(term).then(({ url, fromCache }) => resolveCard(i, url, fromCache));
   });
 }
 
