@@ -262,8 +262,8 @@ Server-side only. API key never in client bundle.
 **Scope:** Input normalization, correction, ambiguity detection
 **Returns:** `{ valid, corrected_input, suggestions? }`
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
-**Status:** `not started`
-**Session notes:** —
+**Status:** `spike complete`
+**Session notes:** Spike evaluated in mock simulation mode (no API credits). All six test cases pass: three classification paths (CLEAN/CORRECTED/AMBIGUOUS), 200-char boundary, 201-char route-level reject, empty string. Live API path present and correct — gated behind `USE_LIVE_API=true` for when credits are available. Classification quality against a live model is deferred. Adapter contract verified and promoted to `docs/architecture.md`. `valid: false` confirmed as gibberish-only by prompt design. Prompt caching marker included but below Haiku's 4096-token activation threshold. Model: `claude-haiku-4-5`.
 
 ---
 
