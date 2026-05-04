@@ -210,9 +210,9 @@ Facts-on-demand loading. Highest-risk implementation detail.
 
 **Dependencies:** S2 state management, A3 Call 3 API route
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** Timing feel evaluated via a three-panel observability artifact: scroll control (left), per-entry state panel (center), and live queue + cache inspector (right). Settle bar animates the debounce window in real time. Two-tier queue confirmed: priority queue (settled entry only, fires alone) drains fully before neighbor batch queue begins. Neighbors fire in batches of `FACTS_BATCH_SIZE`. Error taxonomy established: permanent errors (404-like, ~30% of errors) → `failed` state, no retry affordance; transient errors → `error` state, manual retry button re-queues at front of priority queue. Cache deduplication in `isEligible()` checks both `factsCache` and `entryStates` before enqueue — no duplicate requests possible. Queue re-sorts on each scroll step so the closest unloaded neighbor is always next. Confirmed constants: `FACTS_DEBOUNCE_MS` 500ms, `FACTS_BATCH_SIZE` 3, default timeout 8000ms.
 
 ---
 
