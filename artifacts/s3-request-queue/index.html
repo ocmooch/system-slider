@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S3 — Request Queue</title>
+  <link rel="stylesheet" href="shared/base.css">
+  <link rel="stylesheet" href="spike.css">
+</head>
+<body>
+  <div id="sim">
+
+    <div id="left-col">
+      <div class="panel">
+        <div class="panel-title">Scroll Control</div>
+        <div id="scroll-status">
+          <div id="index-label">Index 8 / 15</div>
+          <div id="settle-label">—</div>
+        </div>
+        <div id="settle-bar-wrap"><div id="settle-bar"></div></div>
+        <div id="kbd-hint">scroll center · ← →</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Mock A3</div>
+        <label class="ctrl-label">
+          Delay
+          <div class="ctrl-row">
+            <input type="range" id="delay-slider" min="0" max="2000" step="100" value="800">
+            <span id="delay-val">800ms</span>
+          </div>
+        </label>
+        <label class="ctrl-label">
+          Timeout
+          <div class="ctrl-row">
+            <input type="range" id="timeout-slider" min="500" max="10000" step="500" value="8000">
+            <span id="timeout-val">8000ms</span>
+          </div>
+        </label>
+        <label class="ctrl-label">
+          Error rate
+          <select id="error-rate">
+            <option value="0">0%</option>
+            <option value="0.25">25%</option>
+            <option value="1">100%</option>
+          </select>
+        </label>
+        <div class="ctrl-note">30% of errors are permanent (404-like)</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Fixture</div>
+        <button class="ctrl-btn" id="btn-prefill">Pre-fill all cache</button>
+        <button class="ctrl-btn" id="btn-reset">Reset all state</button>
+      </div>
+
+      <div class="panel legend-panel">
+        <div class="panel-title">Legend</div>
+        <div class="legend-row"><span class="state-badge state-idle">idle</span> not requested</div>
+        <div class="legend-row"><span class="state-badge state-requested">requested</span> in-flight</div>
+        <div class="legend-row"><span class="state-badge state-loaded">loaded</span> cached</div>
+        <div class="legend-row"><span class="state-badge state-error">retry?</span> transient error</div>
+        <div class="legend-row"><span class="state-badge state-failed">failed</span> permanent</div>
+      </div>
+    </div>
+
+    <div id="center-col">
+      <div class="center-title">
+        Entries
+        <span class="center-sub">FACTS_BATCH_SIZE=3 · DEBOUNCE=500ms · framing=spike-framing-001</span>
+      </div>
+      <div id="scroll-zone-hint">Scroll here to simulate rapid entry movement</div>
+      <div id="entry-list"></div>
+    </div>
+
+    <div id="right-col">
+      <div class="panel queue-panel" id="queue-panel">
+        <div class="panel-title">Queue <span id="queue-count"></span></div>
+        <div id="inflight-row"></div>
+        <div id="priority-list"></div>
+        <div id="queue-list"></div>
+      </div>
+      <div class="panel cache-panel" id="cache-panel">
+        <div class="panel-title">Cache <span id="cache-count"></span></div>
+        <div id="cache-list"></div>
+      </div>
+    </div>
+
+  </div>
+  <script src="shared/fixture.js"></script>
+  <script src="spike.js"></script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+/* S3 — Request Queue simulator layout */
+
+/* ── Top-level layout ── */
+#sim {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Left col: controls ── */
+#left-col {
+  width: 200px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  overflow-y: auto;
+}
+
+/* ── Center col: entry list ── */
+#center-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 24px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.center-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.center-sub {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  text-transform: none;
+}
+
+/* ── Scroll zone hint ── */
+#scroll-zone-hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-style: italic;
+  margin-bottom: 10px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+/* ── Right col: queue + cache ── */
+#right-col {
+  width: 256px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+/* ── Panels ── */
+.panel {
+  background: var(--bg-surface);
+  padding: 14px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+#queue-count, #cache-count {
+  font-weight: 400;
+  color: var(--text-dim);
+  margin-left: 3px;
+}
+
+/* ── Scroll status (replaces stepper) ── */
+#scroll-status {
+  text-align: center;
+}
+
+#index-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+#settle-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+#settle-label.settling { color: #f59e0b; }
+#settle-label.settled  { color: #22c55e; }
+
+#settle-bar-wrap {
+  height: 2px;
+  background: var(--border-subtle);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+#settle-bar {
+  height: 100%;
+  width: 0%;
+  background: #f59e0b;
+  border-radius: 1px;
+}
+
+#kbd-hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+}
+
+/* ── Controls ── */
+.ctrl-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrl-label input[type="range"] {
+  flex: 1;
+  accent-color: var(--chrome-thumb);
+  min-width: 0;
+}
+
+#delay-val, #timeout-val {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  flex-shrink: 0;
+  min-width: 46px;
+  text-align: right;
+}
+
+.ctrl-label select {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: 5px 7px;
+  font-size: 12px;
+}
+
+.ctrl-note {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.ctrl-btn {
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s, color 0.1s;
+}
+.ctrl-btn:hover {
+  background: var(--bg-card-active);
+  color: var(--text-primary);
+}
+
+/* ── Legend ── */
+.legend-panel { gap: 7px; }
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+/* ── Entry list ── */
+#entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.entry-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid transparent;
+  transition: border-color 0.12s, background 0.12s, border-left-color 0.12s;
+  min-width: 0;
+}
+
+.entry-row.is-current {
+  background: var(--bg-card-active);
+  border-color: var(--border-active);
+}
+
+.entry-row.is-settling {
+  border-left-color: #f59e0b;
+}
+
+.entry-row.is-settled {
+  border-left-color: #22c55e;
+}
+
+.entry-idx {
+  font-size: 10px;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  color: var(--text-dim);
+  width: 16px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.entry-emoji-sm {
+  font-size: 18px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.entry-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* ── State badges ── */
+.state-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.state-idle      { background: rgba(63,63,70,0.35);    color: var(--text-dim); }
+.state-requested { background: rgba(245,158,11,0.14);  color: #f59e0b; }
+.state-loaded    { background: rgba(34,197,94,0.14);   color: #22c55e; }
+.state-error     { background: rgba(245,158,11,0.14);  color: #f59e0b; }
+.state-failed    { background: rgba(239,68,68,0.14);   color: #ef4444; }
+
+@keyframes pulse-amber {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.45; }
+}
+.state-requested { animation: pulse-amber 1.1s ease-in-out infinite; }
+
+/* ── Retry button (inline in entry row) ── */
+.retry-btn {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(245,158,11,0.35);
+  background: rgba(245,158,11,0.08);
+  color: #f59e0b;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s;
+  white-space: nowrap;
+}
+.retry-btn:hover {
+  background: rgba(245,158,11,0.18);
+  border-color: rgba(245,158,11,0.6);
+}
+.retry-btn:active { opacity: 0.65; }
+
+/* ── Failed message (user-facing, inline) ── */
+.failed-msg {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* ── Queue panel ── */
+.queue-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#inflight-row {
+  font-size: 10px;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  color: var(--text-dim);
+  min-height: 14px;
+}
+#inflight-row.active          { color: #f59e0b; }
+#inflight-row.active.priority { color: #a78bfa; }
+
+/* ── Priority queue section ── */
+#priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.queue-item-priority {
+  border-left: 2px solid #a78bfa;
+}
+
+.queue-item-priority .queue-rank {
+  color: #a78bfa;
+}
+
+/* ── Neighbor queue section ── */
+#queue-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ── Cache panel ── */
+.cache-panel {
+  flex: 0 0 auto;
+  max-height: 220px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#cache-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ── Queue + cache items ── */
+.queue-item, .cache-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.025);
+  font-size: 11px;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.queue-rank {
+  color: var(--text-dim);
+  font-size: 10px;
+  width: 14px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.queue-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.queue-delta {
+  color: var(--text-dim);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.cache-key {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  min-width: 0;
+}
+
+.cache-check {
+  color: #22c55e;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.empty-state {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+  padding: 3px 0;
+}
