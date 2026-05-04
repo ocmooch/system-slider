@@ -136,9 +136,9 @@ Thumbnail trigger, menu overlay, and all menu actions.
 
 **Dependencies:** U1 scroll engine (return to anchor), S2 state management (menu state, framing history)
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** All five menu actions verified: re-prompt flashes a confirmation pill and closes; re-frame switches to an inline sub-view with a text input and a submit-disabled-until-typed gate, then shows a "building..." state on submit; return-to-anchor calls `navigateToCard(S.anchorIndex)` and closes; show/hide facts toggles `S.factsVisible` and updates the action label in place; reset navigates to anchor, hides facts, and flashes a pill. Framing history is a horizontal drawer — `menu-track` slides via `transform` on `history-open` class; back button slides back to the action list. Menu open/close transitions (opacity + transform) are JS-owned: durations read from `feel.menuOpenDuration` and applied at runtime so tuning panel adjustments take effect immediately without a reload. Backdrop opacity likewise applied from `feel.menuBackdropOpacity`. All feel values confirmed: menu open duration 200ms, menu backdrop opacity 0.75, drawer slide duration 150ms. Menu view state (`actions` | `reframe` | `history`) tracked in `S.menuView`; reset to `actions` after close completes (delayed `menuOpenDuration + 50ms` to avoid visible state flash during close animation). Provisional adapter contract: anchor thumbnail reads `anchorIndex` from S2 state; "return to anchor" dispatches a scroll-navigate action via `useSliderScroll`; re-frame submission triggers Call 1 re-entry with the new framing string; show/hide facts dispatches to `ui.factsVisibility`; reset dispatches a combined anchor-navigate + facts-hide action.
 
 ---
 
