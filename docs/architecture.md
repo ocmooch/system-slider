@@ -134,7 +134,17 @@ Verified adapter contracts are promoted here from `docs/_progress.md` session no
 
 Lifecycle rules, promotion procedure, and reversion discipline are governed by the `contract-lifecycle` skill.
 
-*(No verified contracts yet.)*
+### A1 — Call 1 Pre-flight Validation
+
+**Consumes:** `input: string` — raw user text; max 200 chars enforced at call boundary before forwarding to Claude
+
+**Exposes:** `validateInput(input: string): Promise<{ valid: boolean, corrected_input: string, suggestions: string[] }>`
+
+- `valid` — `true` for any recognizable concept (including misspellings and ambiguous inputs); `false` only for completely unintelligible gibberish
+- `corrected_input` — normalized input for CLEAN; corrected spelling for CORRECTED; normalized input for AMBIGUOUS
+- `suggestions` — `[]` for CLEAN and CORRECTED; array of 2–4 disambiguation strings for AMBIGUOUS
+
+**Promoted:** 2026-05-04 (spike `a1-call-1` verified, mock simulation; live classification deferred to when API credits are available)
 
 **Provisional → Built → Verified**
 

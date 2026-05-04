@@ -1,8 +1,12 @@
 {
+  "type": "module",
   "scripts": {
     "dev": "npx serve artifacts -p 3001"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.55.0"
   }
 }

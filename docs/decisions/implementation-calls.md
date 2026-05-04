@@ -102,3 +102,15 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **Do not cache network/HTTP errors** — Only resolved fetches (success or known null) are written to sessionStorage. Transient failures (network drop, 5xx) return `{ url: null, fromCache: false }` without writing, so a retry on next load will re-attempt the request.
 
 **Test term descriptiveness is load-bearing for hit rate** — Spike used multi-word descriptive phrases matching the expected style of Call 2 `search_term` output (e.g., `"classic bicycle side view"` over `"bicycle"`). The adapter is a pass-through — it does not enrich search terms. Hit rate depends on prompt engineering producing good `search_term` values in Call 2 output.
+
+---
+
+## A1 — Call 1: Pre-flight Validation
+
+**Mock layer keyed by exact trimmed input with unrecognized-input fallback** — boundary test input (`"Bicycle…"`) hits the fallback path deliberately; any unrecognized string returns `{ valid: true, corrected_input: trimmed, suggestions: [] }`. This is the correct default behavior when no classification mock is defined.
+
+**`USE_LIVE_API` env var guard in single file** — live and mock paths coexist in `spike.js` without forking the file; the guard is a simulation convenience and should be removed when the function is integrated into the A2 route.
+
+**`valid: false` is gibberish-only** — misspellings (`"Bisycle"`) and ambiguous inputs (`"Mercury"`) are `valid: true`; the classification gates only completely unintelligible input. This is a prompt design decision that shapes how A2 and the UI handle early rejection.
+
+**Prompt caching marker present but inactive** — `cache_control: { type: "ephemeral" }` on the system prompt is below Haiku's 4096-token activation threshold; included as the correct pattern for A2 where the system prompt will be large enough to activate.
