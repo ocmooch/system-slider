@@ -38,7 +38,9 @@ Fill out `pre-build-template.md` inline in chat before generating any artifact. 
 - If feel-dependent: list each feel value to be tuned and its starting point
 - Provisional adapter contract: expected input, exposed output
 
-The declaration is a commitment. If scope needs to change mid-spike, stop and revise the declaration before continuing.
+After the declaration is approved, write it to `artifacts/{spike-id}/pre-build.md` before generating any code. This file is the artifact's associated generation prompt and declaration of record — it enables a track record of how each artifact was scoped and allows the declaration to be edited and re-run if scope changes.
+
+The declaration is a commitment. If scope needs to change mid-spike, stop and revise both the inline declaration and `artifacts/{spike-id}/pre-build.md` before continuing.
 
 ### Evaluation checkpoint rule (applies at every evaluation touchpoint)
 
@@ -74,6 +76,7 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 |---|---|
 | `pre-build-template.md` | Template for the pre-build declaration gate |
 | `post-build-template.md` | Template for the post-build summary gate |
+| `artifacts/{spike-id}/pre-build.md` | Completed pre-build declaration for this artifact — written after approval, before code generation; track record of generation prompt and scope |
 | `docs/_progress.md` | Living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
 
 Spike artifacts live in `artifacts/{spike-id}/` — see artifact-standards for directory structure and symlink construction.
@@ -105,7 +108,7 @@ Fix sequence and reversion discipline: see `contract-lifecycle`.
 ## Exit condition
 
 A spike session is complete when:
-1. The pre-build declaration (pre-build-template.md) was filled out inline in chat and approved before any code was written
+1. The pre-build declaration (pre-build-template.md) was filled out inline in chat, approved, and written to `artifacts/{spike-id}/pre-build.md` before any code was written
 2. The spike artifact was generated and evaluated in the browser against the declared exit condition
 3. The post-build summary (post-build-template.md) has been completed inline in chat
 4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
