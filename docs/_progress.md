@@ -234,21 +234,21 @@ Wikimedia lookup with abstracted interface.
 ---
 
 ### S5 — Server-side Cache
-In-memory cache for Call 2 responses.
+Next.js `use cache` (Next.js 15) as baseline for Call 2 response caching; Redis/Upstash as swap target behind `cache.get` / `cache.set` adapter.
 
-**Scope:** `cache.get` / `cache.set` interface, `CACHE_MAX_SIZE` cap, eviction policy
+**Scope:** `use cache` directive on Call 2 route handler; cache key derived from concept + framing (normalized); adapter interface (`cache.get` / `cache.set`) wrapping framework cache. `CACHE_MAX_SIZE` cap and LRU eviction are Redis/Upstash-tier concerns — not in scope for the baseline.
 
 **Adapter boundary:** Cache logic behind simple interface. Redis/Upstash swap requires changes in one file only.
 
-**Note:** Dies on every Vercel deploy — expected behavior for demo. Document in project space. `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed.
+**Note:** `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed. Eviction behavior at baseline is platform-managed via Next.js Data Cache — not custom LRU. In-memory process-local cache is explicitly not valid on Vercel serverless.
 
-**Exit condition:** Repeated calls for same concept + framing hit cache, not API.
+**Exit condition:** Repeated calls for the same concept+framing return the cached response and confirm no second invocation of the Call 2 handler. Verified at integration with A2.
 
-**Dependencies:** A2 Call 2 API route
+**Dependencies:** A2 Call 2 API route — S5 cannot be verified in isolation; `use cache` lives on the A2 handler. Per roadmap, S5 builds alongside A2 (Step 11).
 
 **Status:** `not started`
 
-**Session notes:** —
+**Session notes:** Baseline implementation revised from in-memory LRU to Next.js `use cache` — in-memory process-local cache is not valid on Vercel serverless (per `architecture.md`). `CACHE_MAX_SIZE` and LRU eviction apply to the Redis/Upstash swap tier only. `architecture.md` adapter table already reflected this; `_progress.md` was stale. Spike scope revised and pre-build declaration updated. S5 deferred to Step 11 alongside A2 — cannot be meaningfully isolated from the A2 route handler in a browser artifact.
 
 ---
 
