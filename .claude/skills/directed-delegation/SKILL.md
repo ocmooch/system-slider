@@ -3,10 +3,6 @@ name: directed-delegation
 description: Decision-escalation protocol for S and U component sessions (UX/UI components U1–U6; logical architecture components S1–S5). Applies by default to any session working through a named component slice from the development order, or when a component ID (U1–U6, S1–S5) is named or clearly implied. Escalates genuine branch points as multiple-choice gates; delegates and logs deterministic calls. A sessions run outside DD by default.
 ---
 
-Decision-escalation protocol for human-AI design collaboration. Defines when Claude should proceed unilaterally vs. surface a choice point. Adapted from human-in-the-loop interaction patterns where a human supervisor retains authority over high-consequence decisions while delegating execution of well-defined sub-tasks.
-
-In plan-mode terms: DD runs plan mode continuously at the decision level, not just at the task level — every genuine branch point within a session is a mini approval gate.
-
 All S and U sessions run under DD by default. A sessions (A1–A3) run outside DD by default — API route implementation is contract-driven once the adapter contract is defined.
 
 ---

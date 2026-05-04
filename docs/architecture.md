@@ -6,6 +6,22 @@ Companion to `docs/adr/` (decision rationale), `docs/decisions/implementation-ca
 
 ---
 
+## Application Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js (App Router) |
+| State | Native `useReducer` + `useContext` — see [State Management](#state-management) |
+| Styling | Tailwind CSS |
+| Animation / scroll | Custom `useSliderScroll` hook — see [Scroll Implementation](#scroll-implementation) |
+| Canvas (star field) | Vanilla canvas API |
+| AI | Anthropic API via `@anthropic-ai/sdk` — see `docs/architecture/api.md` |
+| Images | Wikimedia Commons MVP via `fetchEntryImage` adapter — see [Adapter Pattern](#adapter-pattern) |
+| Hosting | Vercel |
+| Container | Docker (`node:lts-slim`) |
+
+---
+
 ## Design Vision
 
 ### Background

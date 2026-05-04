@@ -60,20 +60,6 @@ Auto-invoked when generating any spike artifact. Canonical scaffold reference:
 
 **Always consult `feel-values.md` before generating an artifact.** New spikes append confirmed feel values at spike close.
 
-## Application stack
-
-| Layer | Technology |
-|---|---|
-| Framework | Next.js (App Router) |
-| State | Native useReducer + useContext (`useAppState` hook) |
-| Styling | Tailwind CSS |
-| Animation / scroll | Custom implementation (`useSliderScroll` hook) |
-| Canvas (star field) | Vanilla canvas API |
-| AI | Anthropic API via `@anthropic-ai/sdk` |
-| Images | Wikimedia Commons API (MVP) via `fetchEntryImage` adapter |
-| Hosting | Vercel |
-| Container | Docker (node:lts-slim) |
-
 ## Hardcoded example responses
 
 UI is built against hardcoded JSON before prompt engineering — decouples UI from API reliability. Three examples in `docs/.support-ref/.migration/example-responses.json`:
