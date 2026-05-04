@@ -13,3 +13,6 @@ Canonical confirmed values across all spikes. All spike artifacts bake these in 
 | U2 | Drag sensitivity | 1.0 | `dragSensitivity` |
 | U3 | Image scale when facts open | 0.65 | `imageScaleWhenFacts` |
 | U3 | Facts transition duration | 300ms | `factsTransitionDuration` |
+| U5 | Menu open duration | 200ms | `menuOpenDuration` |
+| U5 | Menu backdrop opacity | 0.75 | `menuBackdropOpacity` |
+| U5 | Drawer slide duration | 150ms | `drawerSlideDuration` |

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U5 — Menu &amp; Anchor Thumbnail</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/components.css">
+<link rel="stylesheet" href="shared/tuning-panel.css">
+<link rel="stylesheet" href="spike.css">
+</head>
+<body>
+
+<!-- ── Fixed overlays (outside #layout) ───────────────────────────────────── -->
+
+<div id="menu-backdrop"></div>
+
+<div id="menu-overlay">
+  <div id="menu-inner">
+
+    <div id="menu-header">
+      <span id="menu-title">menu</span>
+      <button id="menu-close">✕</button>
+    </div>
+
+    <div id="menu-viewport">
+      <div id="menu-track">
+
+        <!-- Panel: actions -->
+        <div id="menu-panel-actions">
+          <div id="action-list">
+            <button class="action-btn" id="action-reprompt">Re-prompt</button>
+            <button class="action-btn" id="action-reframe">Re-frame</button>
+            <button class="action-btn" id="action-anchor">Return to anchor</button>
+            <button class="action-btn" id="action-facts">
+              <span id="action-facts-label">Show facts</span>
+            </button>
+            <button class="action-btn" id="action-reset">Reset</button>
+            <div id="history-affordance">
+              <button class="action-btn action-btn-history" id="action-history">
+                Framing history <span id="history-badge"></span>
+              </button>
+            </div>
+          </div>
+          <div id="reframe-form" style="display:none">
+            <div class="reframe-fields">
+              <input class="input-field" id="reframe-input" type="text" placeholder="new framing…" autocomplete="off" spellcheck="false">
+              <div class="reframe-btns">
+                <button class="btn btn-primary" id="reframe-submit" disabled>Apply</button>
+                <button class="btn btn-ghost" id="reframe-cancel">Cancel</button>
+              </div>
+            </div>
+            <div id="reframe-building">
+              <div class="building-dot"></div>
+              <div class="building-dot"></div>
+              <div class="building-dot"></div>
+              <span id="building-label">building…</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel: history -->
+        <div id="menu-panel-history">
+          <div id="history-header">
+            <button id="history-back">‹</button>
+            <span class="history-title">framing history</span>
+          </div>
+          <div id="history-list"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="anchor-thumb">🚲</div>
+
+<!-- ── Main layout ────────────────────────────────────────────────────────── -->
+
+<div id="layout">
+
+  <div id="stage">
+    <div id="track"></div>
+    <div class="state-pill hidden" id="facts-pill">facts visible</div>
+    <div class="state-pill hidden" id="reprompt-pill">→ input screen</div>
+    <div class="state-pill hidden" id="reset-pill">↺ reset</div>
+  </div>
+
+  <div id="debug"></div>
+
+  <div id="tuning-bar">
+    <button id="tuning-toggle">▸ tuning</button>
+    <div id="tuning-panel">
+      <div id="tuning-inner">
+
+        <!-- U5 — current spike -->
+        <div class="scope-block" id="scope-u5">
+          <div class="scope-header" data-scope="u5">
+            <span class="scope-title current">u5 · menu &amp; anchor</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u5">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u5">▾</span>
+            </div>
+          </div>
+          <div class="scope-rows expanded" id="rows-u5">
+            <div class="tune-row">
+              <span class="tune-label">menuOpenDuration</span>
+              <input class="tune-slider" type="range" id="sl-menuOpenDuration" min="50" max="600" step="10" value="200">
+              <span class="tune-value" id="tv-menuOpenDuration">200ms</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">menuBackdropOpacity</span>
+              <input class="tune-slider" type="range" id="sl-menuBackdropOpacity" min="0.00" max="1.00" step="0.01" value="0.75">
+              <span class="tune-value" id="tv-menuBackdropOpacity">0.75</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">drawerSlideDuration</span>
+              <input class="tune-slider" type="range" id="sl-drawerSlideDuration" min="50" max="500" step="10" value="150">
+              <span class="tune-value" id="tv-drawerSlideDuration">150ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- U1 — inherited (collapsed) -->
+        <div class="scope-block inherited" id="scope-u1">
+          <div class="scope-header" data-scope="u1">
+            <span class="scope-title">inherited · u1 scroll engine</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u1">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u1">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u1">
+            <div class="tune-row">
+              <span class="tune-label">snapLerp</span>
+              <input class="tune-slider" type="range" id="sl-snapLerp" min="0.01" max="0.30" step="0.01" value="0.07">
+              <span class="tune-value" id="tv-snapLerp">0.07</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">scaleFalloff</span>
+              <input class="tune-slider" type="range" id="sl-scaleFalloff" min="0.10" max="0.90" step="0.01" value="0.48">
+              <span class="tune-value" id="tv-scaleFalloff">0.48</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">opacityFalloff</span>
+              <input class="tune-slider" type="range" id="sl-opacityFalloff" min="0.10" max="0.90" step="0.01" value="0.60">
+              <span class="tune-value" id="tv-opacityFalloff">0.60</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">dragFriction</span>
+              <input class="tune-slider" type="range" id="sl-dragFriction" min="0.70" max="0.99" step="0.01" value="0.94">
+              <span class="tune-value" id="tv-dragFriction">0.94</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">velocityCap</span>
+              <input class="tune-slider" type="range" id="sl-velocityCap" min="10" max="150" step="1" value="60">
+              <span class="tune-value" id="tv-velocityCap">60</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fixture -->
+        <div class="fixture-section">
+          <div class="fixture-title">fixture</div>
+          <div class="fixture-row">
+            <span class="fixture-label">history count</span>
+            <div class="stepper-wrap">
+              <button class="step-btn" id="history-dec">−</button>
+              <span class="step-value" id="history-val">4</span>
+              <button class="step-btn" id="history-inc">+</button>
+              <div class="step-track">
+                <div class="step-fill" id="history-fill"></div>
+                <div class="step-pip" id="history-pip"></div>
+              </div>
+            </div>
+            <span class="fixture-value" id="fv-history">4 / 5</span>
+          </div>
+          <div class="fixture-row" style="margin-top:4px">
+            <span class="fixture-label">anchor index</span>
+            <div class="stepper-wrap">
+              <button class="step-btn" id="anchor-dec">−</button>
+              <span class="step-value" id="anchor-val">2</span>
+              <button class="step-btn" id="anchor-inc">+</button>
+              <div class="step-track">
+                <div class="step-fill" id="anchor-fill"></div>
+                <div class="step-pip" id="anchor-pip"></div>
+              </div>
+            </div>
+            <span class="fixture-value" id="fv-anchor">2 / 4</span>
+          </div>
+        </div>
+
+        <div id="tuning-footer">
+          <button class="footer-btn" id="btn-refresh">refresh</button>
+          <div class="footer-btns">
+            <button class="footer-btn" id="btn-reset-all">reset all defaults</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="shared/fixture.js"></script>
+<script src="shared/tuning-panel.js"></script>
+<script src="spike.js"></script>
+</body>
+</html>
