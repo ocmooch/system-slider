@@ -53,6 +53,12 @@ Example handoff format:
 >
 > **Exit condition to evaluate against:** _{paste exact exit condition from pre-build declaration}_
 
+### Exit condition checkpoint (after browser evaluation, before post-build summary)
+
+After evaluating the artifact in the browser, fill out `exit-condition-template.md` inline in chat and write the result to `artifacts/{spike-id}/exit-condition.md` before beginning the post-build summary. This file is the evaluation record for this spike — it captures whether the declared exit condition was met and what happens next if it wasn't.
+
+State the exit condition verbatim, record Met/Not met, and if not met: list what is missing and the path to resolution. Do not begin the post-build summary until this file exists.
+
 ### Post-build summary (mandatory after artifact is evaluated)
 
 Fill out `post-build-template.md` inline in chat after the artifact has been evaluated in the browser — not after generation alone. Record all of the following at spike close:
@@ -66,6 +72,8 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 - Non-obvious implementation calls → append to `docs/decisions/implementation-calls.md` under component ID
 - ADR-worthy decisions → create `docs/adr/NNN-short-title.md`
 
+After completing the summary inline, write it to `artifacts/{spike-id}/post-build.md`. This file is the close-of-spike record — paired with `pre-build.md` and `exit-condition.md`, it completes the three-file audit trail for the spike session.
+
 ---
 
 ## Supporting files
@@ -73,7 +81,11 @@ Fill out `post-build-template.md` inline in chat after the artifact has been eva
 | File | Purpose |
 |---|---|
 | `pre-build-template.md` | Template for the pre-build declaration gate |
+| `exit-condition-template.md` | Template for the exit condition checkpoint — filled out after browser evaluation, before post-build summary |
 | `post-build-template.md` | Template for the post-build summary gate |
+| `artifacts/{spike-id}/pre-build.md` | Completed pre-build declaration — written after approval, before code generation |
+| `artifacts/{spike-id}/exit-condition.md` | Completed exit condition evaluation — written after browser evaluation, before post-build summary |
+| `artifacts/{spike-id}/post-build.md` | Completed post-build summary — written at spike close; completes the three-file audit trail |
 | `docs/_progress.md` | Living document tracking component statuses, session notes, and provisional adapter contracts. Updated at the close of any session that produces decisions, completed spikes, or resolved blockers. |
 
 Spike artifacts live in `artifacts/{spike-id}/` — see artifact-standards for directory structure and symlink construction.
@@ -106,8 +118,8 @@ Fix sequence and reversion discipline: see `contract-lifecycle`.
 
 A spike session is complete when:
 1. The pre-build declaration (pre-build-template.md) was filled out inline in chat and approved before any code was written
-2. The spike artifact was generated and evaluated in the browser against the declared exit condition
-3. The post-build summary (post-build-template.md) has been completed inline in chat
+2. The spike artifact was generated and evaluated in the browser against the declared exit condition; the exit condition result was written to `artifacts/{spike-id}/exit-condition.md`
+3. The post-build summary (post-build-template.md) has been completed inline in chat and written to `artifacts/{spike-id}/post-build.md`
 4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
 5. All non-obvious implementation calls are appended to `docs/decisions/implementation-calls.md` under the component ID
 6. The adapter contract is recorded in `docs/_progress.md` session notes (provisional) or promoted to `docs/architecture.md` (verified)
