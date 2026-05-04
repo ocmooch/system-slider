@@ -38,7 +38,7 @@ Fill out `pre-build-template.md` inline in chat before generating any artifact. 
 - If feel-dependent: list each feel value to be tuned and its starting point
 - Provisional adapter contract: expected input, exposed output
 
-After the declaration is approved, write it to `artifacts/{spike-id}/pre-build.md` before generating any code. This file is the artifact's associated generation prompt and declaration of record — it enables a track record of how each artifact was scoped and allows the declaration to be edited and re-run if scope changes.
+Write the declaration to `artifacts/{spike-id}/pre-build.md` immediately after serving it inline — no approval needed before the write. This file is the artifact's associated generation prompt and declaration of record — it enables a track record of how each artifact was scoped and allows the declaration to be edited and re-run if scope changes. If the user requests changes, edit the file directly.
 
 The declaration is a commitment. If scope needs to change mid-spike, stop and revise both the inline declaration and `artifacts/{spike-id}/pre-build.md` before continuing.
 
@@ -119,7 +119,7 @@ Fix sequence and reversion discipline: see `contract-lifecycle`.
 ## Exit condition
 
 A spike session is complete when:
-1. The pre-build declaration (pre-build-template.md) was filled out inline in chat, approved, and written to `artifacts/{spike-id}/pre-build.md` before any code was written
+1. The pre-build declaration (pre-build-template.md) was filled out inline in chat and written to `artifacts/{spike-id}/pre-build.md` immediately (no approval gate) before any code was written
 2. The spike artifact was generated and evaluated in the browser against the declared exit condition; the exit condition result was written to `artifacts/{spike-id}/exit-condition.md`
 3. The post-build summary (post-build-template.md) has been completed inline in chat and written to `artifacts/{spike-id}/post-build.md`
 4. If feel-dependent: confirmed feel values are appended to `.claude/skills/artifact-standards/feel-values.md`
