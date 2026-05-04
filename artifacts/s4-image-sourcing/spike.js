@@ -40,7 +40,7 @@ async function fetchEntryImage(searchTerm) {
 
     for (const page of sorted) {
       const imgUrl = page?.imageinfo?.[0]?.url;
-      if (imgUrl && usable.test(imgUrl)) return imgUrl;
+      if (imgUrl && usable.test(imgUrl.split('?')[0])) return imgUrl;
     }
     return null;
   } catch {
