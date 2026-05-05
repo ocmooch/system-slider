@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { unstable_cache } from 'next/cache'
 import { SpectrumResponseSchema, type SpectrumResponse } from './types'
 
-const MODEL = 'claude-sonnet-4-20250514'
+const MODEL = 'claude-sonnet-4-6'
 const MAX_TOKENS_SPECTRUM = 6000
 
 const SYSTEM_PROMPT = `You are a spectrum generator for a visualization app that places a user-supplied concept within a meaningful comparative system.

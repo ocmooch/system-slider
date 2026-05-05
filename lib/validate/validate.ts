@@ -35,6 +35,7 @@ const MOCK_RESPONSES: Record<string, ValidateResult> = {
   'democracy': { valid: true, corrected_input: 'Democracy', suggestions: [] },
   'observable universe': { valid: true, corrected_input: 'Observable Universe', suggestions: [] },
   'bycicle': { valid: true, corrected_input: 'Bicycle', suggestions: [] },
+  'bisycle': { valid: true, corrected_input: 'Bicycle', suggestions: [] },
   'mercury': {
     valid: true,
     corrected_input: 'Mercury',

@@ -264,14 +264,16 @@ Server-side only. API key never in client bundle.
 **Scope:** Input normalization, correction, ambiguity detection
 **Returns:** `{ valid, corrected_input, suggestions? }`
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
-**Status:** `spike complete`
+**Status:** `built`
 **Session notes:** Pre-build declaration complete. Implementation done with mock simulation layer (no live API calls). Exit condition checkpoint shows all six test cases passing in mock mode: three classification paths (CLEAN/CORRECTED/AMBIGUOUS), 200-char boundary, 201-char route-level reject, empty string. Live API path implemented and gated behind `USE_LIVE_API=true`. Post-build summary generated and validated by user — all exit conditions met. Adapter contract verified and promoted to `docs/architecture.md`. Ready for A2 integration. Model: `claude-haiku-4-5`.
+
+*Step 11 route verification:* `POST /api/validate` verified in Next.js dev server (mock mode). All five test cases passed: clean path ("Bicycle"), corrected path ("Bisycle" → "Bicycle"), ambiguous path ("Mercury" → 4 suggestions), empty string → HTTP 400, 201-char input → HTTP 400. "bisycle" mock entry added alongside existing "bycicle" entry to cover the pre-build test case. Route status: verified in mock mode; live API path deferred to Step 12.
 
 ---
 
 ### A2 — Call 2: Spectrum Generation
 **Scope:** Full spectrum generation for validated concept + framing; self-validation prompt behavior; anchor facts included; JSON schema compliance
-**Model:** claude-sonnet-4-20250514
+**Model:** claude-sonnet-4-6
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
 **Status:** `built`
