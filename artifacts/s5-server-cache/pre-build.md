@@ -1,25 +1,30 @@
 # Pre-Build Declaration — S5: Server-side Cache
 
-> Revised after clarification session. Original scope assumed in-memory LRU; baseline corrected to Next.js `use cache` per `docs/architecture.md`. Spike deferred — not building at this time. Declaration filed as record.
+> Updated from prior deferred record. Original scope assumed in-memory LRU — corrected to Next.js `use cache` in a prior session. A2 is now spike complete; spike is now executing as a Node.js evaluation script.
 
 ---
 
 ## Spike
 
-**Goal:** Verify that the `use cache` directive on the Call 2 route handler correctly deduplicates repeated requests for the same concept+framing pair without re-invoking the Anthropic API.
+**Goal:** Verify that the `cache.get` / `cache.set` adapter interface correctly deduplicates repeated requests for the same concept+framing pair, and that `normalizeKey` collapses case/whitespace variants to a single cache entry.
 
-**Hardcoded input:** Mocked Call 2 handler returning one of three example JSON responses (Bicycle, Observable Universe, Democracy), selected by concept string. `use cache` applied to the handler function. Two identical calls fired sequentially — first should invoke the handler; second should return from cache.
+**Hardcoded input:** Mock `generateSpectrum` handler wrapping A2 mock responses (Bicycle, Observable Universe, Democracy) with an invocation counter. No live API calls — cache semantics are the evaluation target, not response content.
 
-**Exit condition:** Second call for identical concept+framing returns the cached response and logs no second invocation of the mock handler (handler ran once only, confirmed in server logs or observability panel).
+**Artifact format:** Node.js evaluation script (no browser artifact). `use cache` requires the Next.js runtime — this spike demonstrates interface semantics via a Map-based simulation layer. Actual `use cache` integration is deferred to Step 11 alongside the Next.js app scaffold.
+
+**Exit condition:** Running `node artifacts/s5-server-cache/spike.js` confirms all five test groups green:
+1. Repeated call for same concept returns cached response — handler invoked exactly once
+2. Distinct concepts each invoke the handler independently, producing separate cache entries
+3. Case/whitespace variants (`"Bicycle"`, `"bicycle"`, `"BICYCLE"`, `" Bicycle "`) all collapse to the same cache entry — handler invoked once for all four
+4. Absent framing and empty-string framing produce the same cache key
+5. Same concept with distinct framings produces distinct cache entries, each invoking the handler once
 
 ---
 
 ## Dependencies
 
-- A2 (Call 2 API route) — `not started`. `use cache` lives on the A2 handler function; the spike cannot be meaningfully isolated from A2.
-- Next.js app scaffolding — not yet built. A browser-only artifact cannot simulate `use cache` behavior.
-
-Per roadmap, S5 builds **alongside A2 at Step 11** — not independently.
+- [x] S1 — constants and schema — `spike complete`
+- [x] A2 — Call 2 Spectrum Generation — `spike complete` (mock responses are the hardcoded input)
 
 ---
 
@@ -27,44 +32,45 @@ Per roadmap, S5 builds **alongside A2 at Step 11** — not independently.
 
 ### In scope
 
-- `use cache` directive on the Call 2 route handler
-- Cache key derivation from concept + framing arguments (normalized: lowercase + trim)
-- Hit/miss observable via handler invocation count
-- Adapter interface: `cache.get(key)` / `cache.set(key, value)` wrapping `use cache` behavior
+- `SpectrumCache` class: `get(key)`, `set(key, value)`, `clear()` backed by a Map
+- `normalizeKey(concept, framing?)` — lowercase + trim; absent/empty framing collapses to concept-only key
+- `getCachedSpectrum(concept, framing?)` — checks cache before invoking mock handler; stores miss results
+- Five test groups covering: hit/miss semantics, independent entries, normalization, framing edge cases
 
 ### Out of scope
 
 | Excluded | Reason |
 |---|---|
-| In-memory LRU module | Not valid on Vercel serverless; `use cache` is the correct baseline |
-| `CACHE_MAX_SIZE` cap (baseline) | Redis/Upstash-tier concern only; `use cache` eviction is platform-managed |
-| LRU eviction policy | Redis/Upstash tier; not a baseline implementation decision |
-| Redis / Upstash | Swap target behind adapter; not spike scope |
-| Browser-only artifact | `use cache` requires Next.js server environment; cannot be simulated client-side |
+| `use cache` directive | Next.js runtime required; not available in Node.js evaluation script |
+| Redis / Upstash | Swap-target behind adapter; not spike scope |
+| `CACHE_MAX_SIZE` eviction | Redis/Upstash-tier concern; Map has no cap by design |
+| Cache invalidation | Not in scope for MVP |
+| Browser artifact | `use cache` requires Next.js server environment |
 
 ---
 
 ## Key implementation calls
 
-- **`use cache` as baseline, not custom in-memory module** — in-memory process-local cache is not valid on Vercel serverless; Next.js 15 Data Cache is the correct baseline
-- **`CACHE_MAX_SIZE` is Redis/Upstash-tier concern** — constant remains in the codebase for the swap tier; not applicable to `use cache` baseline
-- **Adapter surface unchanged** — `architecture.md` adapter table already specified `cache.get` / `cache.set` as the interface; internal implementation is `use cache`; adapter is the stable boundary
+- **Map as simulation layer** — faithfully models `use cache` semantics (get/set; miss invokes handler) without the Next.js runtime; adapter interface is identical to what wraps `use cache` at integration
+- **`normalizeKey` treats absent and empty-string framing identically** — `""` after trim is treated as no framing; key is concept-only; prevents equivalent inputs from producing separate cache entries
+- **Each test group resets state** — `handlerInvocations` counter and cache cleared before each group for a clean slate
 
 ---
 
 ## Provisional adapter contract
 
-**Consumes:** `{ concept: string, framing: string }` from Call 1 resolution; normalized to cache key internally
+**Consumes:** `{ concept: string, framing?: string }` from A1 resolution output (validated concept + optional framing)
 
 **Exposes:**
-- `cache.get(key: string): CachedSpectrum | null`
-- `cache.set(key: string, value: CachedSpectrum): void`
-- Cache key structure: `normalize(concept) + ":" + normalize(framing)`
+- `normalizeKey(concept: string, framing?: string): string`
+- `cache.get(key: string): SpectrumResponse | null`
+- `cache.set(key: string, value: SpectrumResponse): void`
+- `getCachedSpectrum(concept: string, framing?: string): SpectrumResponse`
+
+Cache key structure: `concept.trim().toLowerCase()` when no framing; `concept.trim().toLowerCase() + ':' + framing.trim().toLowerCase()` when framing is present and non-empty.
 
 ---
 
 ## Open questions and risks
 
-- **`use cache` key generation** — Next.js derives cache keys from function arguments automatically; confirm the key includes the full concept+framing pair and not just a subset
-- **Cross-instance cache sharing on Vercel** — Next.js Data Cache behavior across serverless function instances needs verification at A2 integration time
-- **`CACHE_MAX_SIZE` relevance at baseline** — may become irrelevant if `use cache` handles eviction natively; revisit when A2 is built and Redis/Upstash tier is scoped
+- **`use cache` cross-instance behavior on Vercel** — Next.js Data Cache behavior across serverless function instances needs verification at Step 11 integration; this spike confirms the interface contract only; the platform-level guarantee is a Step 11 concern
