@@ -1,8 +1,8 @@
-# Post-Build Summary — Step 11: A2 + S5 Integration (Next.js Runtime)
+# Post-Build Summary — Step 11: A2 + S5 + A1 Integration (Next.js Runtime)
 
 **Date:** 2026-05-05
-**Branch:** `feature/step11-a2-s5-nextjs`
-**Status:** Complete — A2 and S5 promoted to `built`
+**Branch:** `feature/step11-a2-s5-nextjs` (A2/S5); `api-verification-pass01` (A1)
+**Status:** Complete — A2, S5, and A1 promoted to `built`
 
 ---
 
@@ -24,6 +24,14 @@ The first real Next.js app layer: a `POST /api/spectrum` route handler backed by
 | `app/page.tsx` | Root page placeholder — UI wiring is a later step |
 
 **Dependency additions:** `next`, `react`, `react-dom`, `zod`, `typescript`, `@types/*`
+
+### A1 wiring
+
+| File | Purpose |
+|---|---|
+| `lib/validate/types.ts` | Zod schema (`ValidateApiResponseSchema`) for the raw Haiku response; `ValidateResult` public type (`valid`, `corrected_input`, `suggestions`) |
+| `lib/validate/validate.ts` | `validateInput(input)` — mock simulation layer (CLEAN/CORRECTED/AMBIGUOUS/GIBBERISH cases) + live Haiku API path gated behind `USE_LIVE_API=true`; model `claude-haiku-4-5-20251001` |
+| `app/api/validate/route.ts` | POST handler: enforces 200-char limit and empty-string reject at route boundary before calling `validateInput`; returns JSON |
 
 ---
 
@@ -62,6 +70,21 @@ All five S5 spike cache semantics confirmed in the Next.js runtime:
 | `{ concept: "Quasar" }` (no mock, mock mode) | 500 with structured error message |
 
 **Build verified:** `next build` succeeds. Route `/api/spectrum` compiled as `ƒ (Dynamic)` — server-rendered on demand, as expected.
+
+### A1 exit conditions
+
+All six A1 exit conditions verified in dev server (mock mode):
+
+| Call | Input | Result |
+|---|---|---|
+| 1 | `POST /api/validate { input: "Bicycle" }` | `{valid:true, corrected_input:"Bicycle", suggestions:[]}` (CLEAN) |
+| 2 | `POST /api/validate { input: "Bycicle" }` | `{valid:true, corrected_input:"Bicycle", suggestions:[]}` (CORRECTED) |
+| 3 | `POST /api/validate { input: "Mercury" }` | `{valid:true, corrected_input:"Mercury", suggestions:["Mercury (planet)", "Mercury (element)", "Mercury (Roman god)", "Mercury (car brand)"]}` (AMBIGUOUS) |
+| 4 | `POST /api/validate { input: "xzqwerty12345" }` | `{valid:false, corrected_input:"xzqwerty12345", suggestions:[]}` (GIBBERISH) |
+| 5 | `POST /api/validate { input: "" }` | `400 {error:"input must not be empty"}` (route-level reject) |
+| 6 | `POST /api/validate { input: "x".repeat(201) }` | `400 {error:"input must not exceed 200 characters"}` (route-level reject) |
+
+`[A1]` log fires for calls 1–4 (validated inputs reaching `validateInput`). Empty string and 201-char rejected at route boundary before `validateInput` is called.
 
 ---
 
@@ -106,6 +129,19 @@ All five S5 spike cache semantics confirmed in the Next.js runtime:
 
 **Route:** `POST /api/spectrum` — accepts `{ concept: string, framing?: string }`, returns `SpectrumResponse` JSON
 
+### A1 — Call 1: Pre-flight Validation
+
+**Status: Provisional → Built** (integration verified; live Haiku classification deferred to when API credits are available)
+
+**Consumes:** `input: string` — raw user text; 200-char limit enforced at route boundary before `validateInput` is called
+
+**Exposes:** `validateInput(input: string): Promise<{ valid: boolean, corrected_input: string, suggestions: string[] }>`
+- `valid` — `true` for CLEAN, CORRECTED, AMBIGUOUS; `false` only for GIBBERISH
+- `corrected_input` — normalized for CLEAN; corrected spelling for CORRECTED; normalized for AMBIGUOUS; input as-is for GIBBERISH
+- `suggestions` — `[]` for CLEAN, CORRECTED, GIBBERISH; 2–4 disambiguation strings for AMBIGUOUS
+
+**Route:** `POST /api/validate` — accepts `{ input: string }`, returns `ValidateResult` JSON
+
 ### S5 — Server-side Cache
 
 **Status: Provisional → Built** (integration verified; Redis/Upstash swap not yet executed)
@@ -149,6 +185,5 @@ All five S5 spike cache semantics confirmed in the Next.js runtime:
 
 ## Suggested next steps
 
-1. **Wire A1 into Next.js** — `POST /api/validate` route, same pattern as `/api/spectrum`. No caching. Completes Step 11.
-2. **Open PR** for `feature/step11-a2-s5-nextjs` → `dev` when A1 is wired, or open now and add A1 in a follow-on PR.
-3. **Step 12** — prompt engineering iteration with live API against the now-real routes.
+1. **Open PR** — merge `api-verification-pass01` → `dev` to land A1; then open Step 11 PR or merge `feature/step11-a2-s5-nextjs` into `dev` if not yet merged.
+2. **Step 12** — prompt engineering iteration with live API against the now-real routes (`/api/validate` + `/api/spectrum`).
