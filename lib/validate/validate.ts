@@ -1,0 +1,86 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { ValidateApiResponseSchema, type ValidateResult } from './types'
+
+const MODEL = 'claude-haiku-4-5-20251001'
+const MAX_TOKENS_VALIDATE = 256
+
+const SYSTEM_PROMPT = `You are a pre-flight input validator for a concept visualization app. Users submit a concept name they want to explore.
+
+Classify the input as one of: CLEAN, CORRECTED, AMBIGUOUS, or GIBBERISH.
+
+Rules:
+- CLEAN: input is a clear, recognizable concept with no corrections needed
+- CORRECTED: input has a spelling error but refers to a single clear concept; return the correct spelling
+- AMBIGUOUS: input is recognizable but could refer to multiple distinct concepts; return 2–4 disambiguation strings
+- GIBBERISH: input is completely unintelligible — random characters or nonsense with no plausible meaning. Be generous: only use this if there is truly no plausible interpretation.
+
+For corrected_input: CLEAN → normalized (trimmed, appropriately capitalized); CORRECTED → corrected spelling; AMBIGUOUS → normalized; GIBBERISH → input as-is.
+For suggestions: [] for CLEAN, CORRECTED, and GIBBERISH; 2–4 disambiguation strings for AMBIGUOUS (e.g. "Mercury (planet)", "Mercury (element)").
+
+Respond only in valid JSON matching the schema. No explanation or wrapping text.`
+
+const RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', enum: ['CLEAN', 'CORRECTED', 'AMBIGUOUS', 'GIBBERISH'] },
+    corrected_input: { type: 'string' },
+    suggestions: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['status', 'corrected_input', 'suggestions'],
+  additionalProperties: false,
+}
+
+const MOCK_RESPONSES: Record<string, ValidateResult> = {
+  'bicycle': { valid: true, corrected_input: 'Bicycle', suggestions: [] },
+  'democracy': { valid: true, corrected_input: 'Democracy', suggestions: [] },
+  'observable universe': { valid: true, corrected_input: 'Observable Universe', suggestions: [] },
+  'bycicle': { valid: true, corrected_input: 'Bicycle', suggestions: [] },
+  'mercury': {
+    valid: true,
+    corrected_input: 'Mercury',
+    suggestions: ['Mercury (planet)', 'Mercury (element)', 'Mercury (Roman god)', 'Mercury (car brand)'],
+  },
+  'xzqwerty12345': { valid: false, corrected_input: 'xzqwerty12345', suggestions: [] },
+}
+
+type MessageParams = Anthropic.MessageCreateParamsNonStreaming & {
+  output_config?: { format: { type: 'json_schema'; schema: object } }
+}
+
+const client = new Anthropic()
+
+export async function validateInput(input: string): Promise<ValidateResult> {
+  console.log(`[A1] validating: "${input}"`)
+
+  if (!process.env.USE_LIVE_API) {
+    const key = input.toLowerCase().trim()
+    const mock = MOCK_RESPONSES[key]
+    if (mock) return mock
+    // Default: treat unrecognized mock inputs as CLEAN
+    return { valid: true, corrected_input: input.trim(), suggestions: [] }
+  }
+
+  const params: MessageParams = {
+    model: MODEL,
+    max_tokens: MAX_TOKENS_VALIDATE,
+    system: SYSTEM_PROMPT,
+    output_config: {
+      format: { type: 'json_schema', schema: RESPONSE_SCHEMA },
+    },
+    messages: [{ role: 'user', content: input }],
+  }
+
+  const message = (await client.messages.create(
+    params as Parameters<typeof client.messages.create>[0],
+  )) as Anthropic.Message
+
+  const textBlock = message.content.find((b) => b.type === 'text')
+  if (!textBlock || textBlock.type !== 'text') throw new Error('No text block in response')
+
+  const apiResponse = ValidateApiResponseSchema.parse(JSON.parse(textBlock.text))
+  return {
+    valid: apiResponse.status !== 'GIBBERISH',
+    corrected_input: apiResponse.corrected_input,
+    suggestions: apiResponse.suggestions,
+  }
+}
