@@ -433,3 +433,12 @@
   font-style: italic;
   padding: 3px 0;
 }
+
+/* ── Portrait mobile ─────────────────────────────────────────────────────── */
+
+@media (orientation: portrait) {
+  #sim { flex-direction: column; height: auto; min-height: 100vh; overflow-y: auto; }
+  #left-col { width: 100%; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+  #center-col { overflow-y: visible; }
+  #right-col { width: 100%; border-left: none; border-top: 1px solid var(--border-subtle); max-height: none; overflow: visible; }
+}

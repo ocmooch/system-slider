@@ -19,6 +19,12 @@
 #debug      { flex-shrink: 0; }
 #tuning-bar { flex-shrink: 0; }
 
+/* ── Portrait mobile ─────────────────────────────────────────────────────── */
+
+@media (orientation: portrait) {
+  #layout { position: relative; }
+}
+
 /* ── Entry card overrides ────────────────────────────────────────────────── */
 
 .entry {
