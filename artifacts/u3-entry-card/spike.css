@@ -126,3 +126,13 @@
 #debug       { flex-shrink: 0; }
 #tuning-bar  { flex-shrink: 0; }
 
+/* ── Portrait mobile ─────────────────────────────────────────────────────── */
+
+@media (orientation: portrait) {
+  #layout { position: relative; }
+  #stage { padding-right: 44px; cursor: default; }
+  #track { flex-direction: column; align-items: center; width: 100%; height: auto; }
+  .entry-image-wrap,
+  .entry-image-area { height: 140px; }
+}
+

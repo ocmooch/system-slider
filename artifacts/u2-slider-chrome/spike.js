@@ -17,11 +17,19 @@ const SCOPE_DEFAULTS = {
 };
 let feel = { ...DEFAULTS };
 
+function isPortrait() { return window.matchMedia('(orientation: portrait)').matches; }
+function activeStride() { return S.portrait ? CARD_STRIDE_V : CARD_STRIDE_H; }
+
 // ── Layout constants ──────────────────────────────────────────────────────
-const CARD_W         = 260;
-const CARD_MARGIN    = 32;
-const CARD_STRIDE    = CARD_W + CARD_MARGIN * 2;
-const DRAG_THRESHOLD = 8;
+const CARD_W          = 260;
+const CARD_MARGIN_H   = 32;
+const CARD_STRIDE_H   = CARD_W + CARD_MARGIN_H * 2;
+
+const CARD_H_PORTRAIT = 208;
+const CARD_MARGIN_V   = 16;
+const CARD_STRIDE_V   = CARD_H_PORTRAIT + CARD_MARGIN_V * 2;
+
+const DRAG_THRESHOLD  = 8;
 
 // ── State ─────────────────────────────────────────────────────────────────
 let S = {
@@ -33,12 +41,14 @@ let S = {
   velocity: 0,
   momentumFriction: 0.94,
   mode: 'idle',
+  portrait: false,
   pointerDown: false,
   pointerStartX: 0,
   pointerStartY: 0,
   dragCommitted: false,
   dragStartPos: 0,
   lastDragX: 0,
+  lastDragY: 0,
   lastDragT: 0,
   pointerTarget: null,
   chromeDragging: false,
@@ -98,7 +108,7 @@ function snapNearest() {
 function loop() {
   if (S.mode === 'momentum') {
     S.velocity *= S.momentumFriction;
-    S.pos += S.velocity / CARD_STRIDE;
+    S.pos += S.velocity / activeStride();
     S.pos = Math.max(0, Math.min(S.entries.length - 1, S.pos));
     if (Math.abs(S.velocity) < 0.4) snapNearest();
   } else if (S.mode === 'lerp') {
@@ -117,9 +127,16 @@ function loop() {
 
 // ── Render ────────────────────────────────────────────────────────────────
 function render() {
-  const vw = document.getElementById('stage').offsetWidth;
-  const offset = vw / 2 - CARD_W / 2 - S.pos * CARD_STRIDE;
-  document.getElementById('track').style.transform = `translateX(${offset.toFixed(2)}px)`;
+  const stageEl2 = document.getElementById('stage');
+  if (S.portrait) {
+    const vh = stageEl2.offsetHeight;
+    const offset = vh / 2 - CARD_H_PORTRAIT / 2 - S.pos * CARD_STRIDE_V;
+    document.getElementById('track').style.transform = `translateY(${offset.toFixed(2)}px)`;
+  } else {
+    const vw = stageEl2.offsetWidth;
+    const offset = vw / 2 - CARD_W / 2 - S.pos * CARD_STRIDE_H;
+    document.getElementById('track').style.transform = `translateX(${offset.toFixed(2)}px)`;
+  }
 
   S.entries.forEach((_, i) => {
     const el = document.getElementById('ec' + i);
@@ -135,10 +152,16 @@ function render() {
     if (!isActive &&  el.classList.contains('active')) el.classList.remove('active');
   });
 
-  const trackEl = document.getElementById('chrome-track');
-  const tw = trackEl.offsetWidth;
-  document.getElementById('chrome-fill').style.width = (S.chromePos * 100).toFixed(2) + '%';
-  document.getElementById('chrome-thumb').style.left = (S.chromePos * tw).toFixed(1) + 'px';
+  const chromeTrackElR = document.getElementById('chrome-track');
+  if (S.portrait) {
+    const th = chromeTrackElR.offsetHeight;
+    document.getElementById('chrome-fill').style.height = (S.chromePos * 100).toFixed(2) + '%';
+    document.getElementById('chrome-thumb').style.top   = (S.chromePos * th).toFixed(1) + 'px';
+  } else {
+    const tw = chromeTrackElR.offsetWidth;
+    document.getElementById('chrome-fill').style.width = (S.chromePos * 100).toFixed(2) + '%';
+    document.getElementById('chrome-thumb').style.left = (S.chromePos * tw).toFixed(1) + 'px';
+  }
 
   document.getElementById('debug').textContent =
     `pos: ${S.pos.toFixed(3)}  ·  index: ${S.targetIndex}  ·  vel: ${S.velocity.toFixed(2)}  ·  mode: ${S.mode}  ·  chrome: ${S.chromePos.toFixed(3)}  ·  entries: ${S.entries.length}`;
@@ -155,31 +178,34 @@ function onPointerDown(x, y, target) {
   S.dragCommitted  = false;
   S.dragStartPos   = S.pos;
   S.lastDragX      = x;
+  S.lastDragY      = y;
   S.lastDragT      = performance.now();
   S.pointerTarget  = target;
 }
 
-function onPointerMove(x) {
+function onPointerMove(coord) {
   if (!S.pointerDown || S.chromeDragging) return;
-  const dx = x - S.pointerStartX;
-  if (!S.dragCommitted && Math.abs(dx) > DRAG_THRESHOLD) {
+  const startCoord = S.portrait ? S.pointerStartY : S.pointerStartX;
+  const delta = coord - startCoord;
+  if (!S.dragCommitted && Math.abs(delta) > DRAG_THRESHOLD) {
     S.dragCommitted = true;
     S.velocity = 0;
     S.mode = 'idle';
-    S.dragStartPos = S.pos + dx / CARD_STRIDE;
+    S.dragStartPos = S.pos + delta / activeStride();
     stageEl.classList.add('dragging');
   }
   if (S.dragCommitted) {
-    S.pos = Math.max(-0.4, Math.min(S.entries.length - 0.6, S.dragStartPos - dx / CARD_STRIDE));
+    S.pos = Math.max(-0.4, Math.min(S.entries.length - 0.6, S.dragStartPos - delta / activeStride()));
     const now = performance.now();
     const dt  = now - S.lastDragT;
-    if (dt > 0) S.velocity = -(x - S.lastDragX) / dt * 16;
-    S.lastDragX = x;
+    const lastCoord = S.portrait ? S.lastDragY : S.lastDragX;
+    if (dt > 0) S.velocity = -(coord - lastCoord) / dt * 16;
+    if (S.portrait) S.lastDragY = coord; else S.lastDragX = coord;
     S.lastDragT = now;
   }
 }
 
-function onPointerUp(x) {
+function onPointerUp(coord) {
   if (!S.pointerDown) return;
   S.pointerDown = false;
   stageEl.classList.remove('dragging');
@@ -189,10 +215,13 @@ function onPointerUp(x) {
     if (entry) {
       navigateToCard(parseInt(entry.id.replace('ec', '')));
     } else {
-      const vw = document.getElementById('stage').offsetWidth;
-      const posFromClick = S.pos + (S.pointerStartX - vw / 2) / CARD_STRIDE;
+      const stageSize  = S.portrait
+        ? document.getElementById('stage').offsetHeight
+        : document.getElementById('stage').offsetWidth;
+      const startCoord = S.portrait ? S.pointerStartY : S.pointerStartX;
+      const posFromTap = S.pos + (startCoord - stageSize / 2) / activeStride();
       const n = S.entries.length;
-      navigateToCard(Math.max(0, Math.min(n - 1, Math.round(posFromClick))));
+      navigateToCard(Math.max(0, Math.min(n - 1, Math.round(posFromTap))));
     }
     return;
   }
@@ -211,17 +240,34 @@ function onPointerUp(x) {
 stageEl.addEventListener('mousedown', e => {
   if (!e.target.closest('#chrome-track')) onPointerDown(e.clientX, e.clientY, e.target);
 });
-window.addEventListener('mousemove',  e => onPointerMove(e.clientX));
-window.addEventListener('mouseup',    e => onPointerUp(e.clientX));
+window.addEventListener('mousemove',  e => onPointerMove(S.portrait ? e.clientY : e.clientX));
+window.addEventListener('mouseup',    e => onPointerUp(S.portrait ? e.clientY : e.clientX));
 
 stageEl.addEventListener('touchstart', e => {
-  onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  if (!e.target.closest('#chrome-track') && !e.target.closest('#chrome-thumb')) {
+    onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }
 }, { passive: true });
 window.addEventListener('touchmove', e => {
-  if (S.dragCommitted) onPointerMove(e.touches[0].clientX);
+  if (S.chromeDragging) {
+    const rect = chromeTrackEl.getBoundingClientRect();
+    const pct  = S.portrait
+      ? Math.max(0, Math.min(1, (e.touches[0].clientY - rect.top)  / rect.height))
+      : Math.max(0, Math.min(1, (e.touches[0].clientX - rect.left) / rect.width));
+    S.pos = pct * (S.entries.length - 1);
+    S.targetIndex = Math.round(S.pos);
+  } else if (S.dragCommitted) {
+    onPointerMove(S.portrait ? e.touches[0].clientY : e.touches[0].clientX);
+  }
 }, { passive: true });
 window.addEventListener('touchend', e => {
-  onPointerUp(e.changedTouches[0].clientX);
+  if (S.chromeDragging) {
+    S.chromeDragging = false;
+    thumbEl.classList.remove('dragging');
+    snapNearest();
+  } else {
+    onPointerUp(S.portrait ? e.changedTouches[0].clientY : e.changedTouches[0].clientX);
+  }
 });
 
 // ── Wheel — one tick = one card, rapid ticks accumulate ──────────────────
@@ -244,10 +290,18 @@ thumbEl.addEventListener('mousedown', e => {
   thumbEl.classList.add('dragging');
   S.velocity = 0; S.mode = 'idle';
 });
+thumbEl.addEventListener('touchstart', e => {
+  e.stopPropagation();
+  S.chromeDragging = true;
+  thumbEl.classList.add('dragging');
+  S.velocity = 0; S.mode = 'idle';
+}, { passive: true });
 window.addEventListener('mousemove', e => {
   if (!S.chromeDragging) return;
   const rect = chromeTrackEl.getBoundingClientRect();
-  const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const pct  = S.portrait
+    ? Math.max(0, Math.min(1, (e.clientY - rect.top)  / rect.height))
+    : Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
   S.pos         = pct * (S.entries.length - 1);
   S.targetIndex = Math.round(S.pos);
 });
@@ -261,7 +315,9 @@ window.addEventListener('mouseup', () => {
 chromeTrackEl.addEventListener('click', e => {
   if (S.chromeDragging) return;
   const rect = chromeTrackEl.getBoundingClientRect();
-  const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const pct  = S.portrait
+    ? Math.max(0, Math.min(1, (e.clientY - rect.top)  / rect.height))
+    : Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
   S.targetIndex = Math.round(pct * (S.entries.length - 1));
   S.velocity = 0; S.mode = 'lerp';
 });
@@ -348,6 +404,7 @@ document.getElementById('anchor-inc').addEventListener('click', () => {
 
 // ── Init ──────────────────────────────────────────────────────────────────
 function resetState() {
+  S.portrait        = isPortrait();
   const anchorIdx   = Math.min(S.anchorTarget, S.fixtureSize) - 1;
   S.entries         = buildEntries();
   S.pos             = anchorIdx;
@@ -368,3 +425,14 @@ initTuningToggle();
 initScopeCollapse();
 cancelAnimationFrame(raf);
 loop();
+
+window.addEventListener('resize', () => {
+  const wasPortrait = S.portrait;
+  S.portrait = isPortrait();
+  if (wasPortrait !== S.portrait) {
+    document.getElementById('chrome-fill').style.width  = '';
+    document.getElementById('chrome-fill').style.height = '';
+    document.getElementById('chrome-thumb').style.left  = '';
+    document.getElementById('chrome-thumb').style.top   = '';
+  }
+});

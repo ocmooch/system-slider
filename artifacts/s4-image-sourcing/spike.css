@@ -5,6 +5,12 @@ html, body {
   min-height: 100%;
 }
 
+/* ── Portrait mobile ─────────────────────────────────────────────────────── */
+
+@media (orientation: portrait) {
+  #results-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); padding: 16px; }
+}
+
 /* ── Header ─────────────────────────────────────────────────── */
 
 #spike-header {
