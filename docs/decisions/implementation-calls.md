@@ -125,6 +125,18 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 
 ---
 
+## A3 — Call 3: Facts on Demand
+
+**Mock key format: `comma-joined IDs + ':framed' suffix`** — Deterministic and human-readable. Unrecognized combos return `{ _unsupported: true, reason: "..." }` rather than throwing — the test runner handles this as a `failed` case without crashing the suite, and the message tells you exactly what mock entry to add.
+
+**`validateShape()` is count-blind** — No assertion that `results.length === entries.length`. `output_config.format` JSON schema enforces structure but cannot enforce count equality; count is verified by the test runner assertions (not the runtime validator). Caller (S3) is responsible for detecting missing entries in the response — a missing entry means that ID was not loaded, not that the call failed.
+
+**Mock path bypasses `validateShape()`** — Mocks are authored constants assumed valid. Shape validation defends against Claude returning unexpected structure at runtime, not against mistakes in authored test data.
+
+**`output_config.format` cannot guarantee ID alignment** — JSON schema ensures each result has `id` and `facts` fields, but cannot require that the `id` values match the input set. `validateShape()` enforces this explicitly with an input-set membership check.
+
+---
+
 ## A1 — Call 1: Pre-flight Validation
 
 **Mock layer keyed by exact trimmed input with unrecognized-input fallback** — boundary test input (`"Bicycle…"`) hits the fallback path deliberately; any unrecognized string returns `{ valid: true, corrected_input: trimmed, suggestions: [] }`. This is the correct default behavior when no classification mock is defined.

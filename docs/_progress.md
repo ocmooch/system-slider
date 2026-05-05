@@ -282,8 +282,8 @@ Server-side only. API key never in client bundle.
 ### A3 — Call 3: Facts on Demand
 **Scope:** Batch facts retrieval for settled entry ± 1; cache check before firing
 **Returns:** `{ results: Array<{ id, facts }> }`
-**Status:** `not started`
-**Session notes:** —
+**Status:** `spike complete`
+**Session notes:** `generateFacts(entries, system, axis, framing?)` implemented as a Node.js evaluation script with mock simulation layer (same pattern as A1/A2). Four test cases passed: full batch (3 entries), single-entry, framing-active, and malformed-response rejection. Boundary checks confirmed: empty batch short-circuits with `{ results: [] }` (no Claude call); over-limit (4+ entries) rejected before any Claude call. `validateShape()` is count-blind — it checks that every returned `id` exists in the input set, but does not require `results.length === entries.length`; count verification lives in the test runner assertions. S3 is responsible for detecting missing entries. Framing goes in the user turn only (never interpolated into the system prompt, per `api.md` security rules). Prompt caching marker on system prompt. Mock responses keyed by comma-joined entry IDs with `:framed` suffix. Model: `claude-haiku-4-5` (same as A1 — one sentence per entry, high-frequency call). Provisional adapter contract: consumes `{ entries: Array<{ id, label, position }>, system, axis, framing? }`; exposes `generateFacts(entries, system, axis, framing?): Promise<{ results: Array<{ id: string, facts: string }> }>` and at integration: `POST /api/facts`.
 
 ---
 
