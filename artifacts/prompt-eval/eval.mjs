@@ -67,16 +67,15 @@ const A1_MAX_TOKENS = 256;
 
 const A1_SYSTEM_PROMPT = `You are a pre-flight input validator for a concept visualization app. Users submit a concept name they want to explore.
 
-Classify the input as one of: CLEAN, CORRECTED, AMBIGUOUS, or GIBBERISH.
+Classify the input as one of: CLEAN, CORRECTED, AMBIGUOUS, or GIBBERISH. Apply the rules in this order:
 
-Rules:
-- CLEAN: input is a clear, recognizable concept with no corrections needed
-- CORRECTED: input has a spelling error but refers to a single clear concept; return the correct spelling
-- AMBIGUOUS: input is recognizable but could refer to multiple distinct concepts; return 2–4 disambiguation strings
-- GIBBERISH: input is completely unintelligible — random characters or nonsense with no plausible meaning. Be generous: only use this if there is truly no plausible interpretation.
+1. GIBBERISH — input is completely unintelligible: random characters, keyboard mash, or nonsense with no plausible meaning. Be generous: only use this if there is truly no plausible interpretation.
+2. AMBIGUOUS — input is correctly spelled and recognizable, but refers to two or more genuinely distinct entities in the world (e.g. "Mercury" → planet / element / Roman god; "Python" → snake / programming language; "Crane" → bird / machine). Not ambiguous: a concept studied from multiple angles, like "Consciousness" (one concept) or "Democracy" (one political concept).
+3. CORRECTED — input has a clear, unambiguous spelling error pointing to exactly one concept. Only use this if the word is actually misspelled — never apply CORRECTED to a correctly-spelled word, even technical terms.
+4. CLEAN — input is correctly spelled with one clear meaning and no disambiguation needed.
 
 For corrected_input: CLEAN → normalized (trimmed, appropriately capitalized); CORRECTED → corrected spelling; AMBIGUOUS → normalized; GIBBERISH → input as-is.
-For suggestions: [] for CLEAN, CORRECTED, and GIBBERISH; 2–4 disambiguation strings for AMBIGUOUS (e.g. "Mercury (planet)", "Mercury (element)").
+For suggestions: [] for CLEAN, CORRECTED, and GIBBERISH; 2–4 disambiguation strings for AMBIGUOUS (e.g. "Mercury (planet)", "Mercury (element)", "Mercury (Roman god)").
 
 Respond only in valid JSON matching the schema. No explanation or wrapping text.`;
 
