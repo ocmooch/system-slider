@@ -48,7 +48,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | 13 | Wire up Call 3 with request queue (A3, S3) | A3 spike complete · S3 spike complete · integration not started |
 
 **Phase 3 notes:**
-- Step 11: Consider cutting ADR-012 (prompt injection mitigation) at the A1 or A2 session — security controls are specified in `docs/architecture/api.md`; ADR only if a formal rationale record is wanted.
+- ADR-012 (prompt injection mitigation): created — see `docs/adr/012-prompt-injection-mitigation.md`. Controls specified in `docs/architecture/api.md`.
 - Step 11 (S5, alongside A2): `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed.
 - Step 13 (A3 + S3): S3 timing feel spiked out of sequence (`artifacts/s3-request-queue/`); A3 spiked out of sequence (`artifacts/a3-call-3/`). Constants confirmed: `FACTS_DEBOUNCE_MS` 500ms, `FACTS_BATCH_SIZE` 3, timeout 8000ms. Integration not started — wire `POST /api/facts` and connect S3 request queue at this step.
 

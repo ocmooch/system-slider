@@ -30,7 +30,7 @@ Companion: `docs/architecture.md` (core rules — adapter pattern, state, scroll
 
 **Purpose:** Generate the complete spectrum for a validated, confirmed concept
 **Fires:** Once per validated concept + framing combination
-**Model:** claude-sonnet-4-20250514
+**Model:** claude-sonnet-4-6
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (requires profiling — estimated 5000–6000 with anchor facts)
 **Made from:** Next.js API route — server-side only, key never in client bundle
 
