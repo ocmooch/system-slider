@@ -1,12 +1,10 @@
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 
-#layout { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-
-body { overscroll-behavior: none; }
+#layout { display: flex; flex-direction: column; height: 100%; }
 
 #stage {
   flex: 1; overflow: hidden; position: relative;
-  cursor: grab; touch-action: none;
+  cursor: grab;
 }
 #stage.dragging { cursor: grabbing; }
 
