@@ -246,9 +246,11 @@ Next.js `use cache` (Next.js 15) as baseline for Call 2 response caching; Redis/
 
 **Dependencies:** A2 Call 2 API route — S5 cannot be verified in isolation; `use cache` lives on the A2 handler. Per roadmap, S5 builds alongside A2 (Step 11).
 
-**Status:** `spike complete`
+**Status:** `built`
 
 **Session notes:** Baseline implementation revised from in-memory LRU to Next.js `use cache` — in-memory process-local cache is not valid on Vercel serverless (per `architecture.md`). `CACHE_MAX_SIZE` and LRU eviction apply to the Redis/Upstash swap tier only. `architecture.md` adapter table already reflected this; `_progress.md` was stale. Spike scope revised and pre-build declaration updated. Spike executed as a Node.js evaluation script (`spike.js`) with a Map-based simulation layer. All five test groups passed: cache hit semantics, independent distinct-concept entries, case/whitespace normalization, absent/empty-string framing equivalence, and distinct-framing separation. Provisional adapter contract: `getCachedSpectrum(concept, framing?)` wraps a mock handler via `cache.get` / `cache.set`; at Step 11, the Map is replaced by the `use cache` directive on the A2 route handler. `normalizeKey` and the get/set interface are the stable swap boundary.
+
+*Step 11 integration:* `use cache` requires Next.js canary; `unstable_cache` from `next/cache` used instead — same semantics, stable Next.js 15. `lib/spectrum/cache.ts` contains `normalizeKey` + `getCachedSpectrum`. `lib/spectrum/generate.ts` wraps `generateSpectrumImpl` in `unstable_cache(['spectrum'], { revalidate: false })`. Verified in dev server: three case/whitespace variants of "Bicycle" → single `[A2]` log entry; "Democracy" → new log entry; framed "Bicycle" → new log entry; repeated framed call → cache hit. All five S5 spike semantics confirmed in Next.js runtime.
 
 ---
 
@@ -272,7 +274,7 @@ Server-side only. API key never in client bundle.
 **Model:** claude-sonnet-4-20250514
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
-**Status:** `spike complete`
+**Status:** `built`
 **Session notes:** `generateSpectrum(concept, framing?)` implemented as a Node.js evaluation script with mock simulation layer (same pattern as A1). Three concept inputs tested (Bicycle, Observable Universe, Democracy) against five exit conditions: schema validation, entry count, anchor invariant, anchor-only facts, is_extreme detection. All passed. Live API path implemented and gated behind `USE_LIVE_API=true`; prompt caching marker on system prompt (Sonnet activates at ≥1024 tokens — system prompt exceeds threshold). Manual shape validator used in spike; Zod is the production replacement at integration. `sort_options` present as opaque array (`[]` in mocks) — shape TBD post-MDS. `MAX_TOKENS_SPECTRUM` set to 6000 (profiling at Step 12). Two-schema separation noted for integration: strict `CallTwoResponseSchema` validates the raw API response at ingestion; loose `Entry` state type allows any entry to have facts after Call 3 runs — point 4's `facts: null` invariant is a response contract check only, not a persistent app-state invariant. Provisional adapter contract: consumes `{ concept: string, framing?: string }`; exposes `generateSpectrum(concept, framing?): Promise<SpectrumResponse>`.
 
 ---
