@@ -293,13 +293,13 @@ Parallel workstream. UI built against hardcoded responses first.
 
 | Concern | Status | Notes |
 |---|---|---|
-| Spectrum quality and coherence | `in progress` | eval harness built; live runs pending |
-| Self-validation behavior | `in progress` | eval harness built; live runs pending |
-| Schema compliance consistency | `in progress` | automated schema checks in eval harness |
-| Context-aware search_term quality | `in progress` | heuristic check + manual review in harness |
-| Wikimedia hit rate for search_terms | `not started` | run after A2 live pass produces search_terms |
-| Token profiling for MAX_TOKENS_SPECTRUM | `in progress` | token count reported per case; run pending |
-| Edge cases (abstract, extreme, absurd) | `in progress` | consciousness + paperclip in eval set |
+| Spectrum quality and coherence | `complete` | all 6 cases pass manual review |
+| Self-validation behavior | `complete` | self-validate step in A2 prompt; confirmed across cases |
+| Schema compliance consistency | `complete` | automated schema checks pass all 6 cases |
+| Context-aware search_term quality | `complete` | heuristic check + manual review passed |
+| Wikimedia hit rate for search_terms | `complete` | 87.5% (14/16) — bicycle + democracy runs; 2 genuine misses accepted |
+| Token profiling for MAX_TOKENS_SPECTRUM | `complete` | max 612 tokens out; 6000 confirmed with ≥5388 headroom |
+| Edge cases (abstract, extreme, absurd) | `complete` | consciousness + paperclip produce valid, interesting spectrums |
 
 **Eval harness:** `artifacts/prompt-eval/eval.mjs` — standalone ESM script. Dry-run: `node artifacts/prompt-eval/eval.mjs`. Live: `USE_LIVE_API=true ANTHROPIC_API_KEY=<key> node artifacts/prompt-eval/eval.mjs`. Supports `SKIP_A1=true` / `SKIP_A2=true`.
 

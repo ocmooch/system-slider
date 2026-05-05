@@ -56,9 +56,9 @@ Reviewed by the user after at least one full eval run. Each criterion applies ac
 
 After at least one live A2 run, run `fetchEntryImage` against the `search_term` values from at least two responses (bicycle + one other concept). A hit rate of ≥ 70% usable images (non-null return from the adapter) is acceptable to move on. If below threshold, iterate the `search_term` instruction in the A2 prompt.
 
-- [ ] Hit rate tested against ≥ 2 live A2 responses
-- [ ] ≥ 70% of entries return a usable image URL
-- [ ] Hit rate recorded: ______
+- [x] Hit rate tested against ≥ 2 live A2 responses *(bicycle: 7 terms, democracy: 9 terms)*
+- [x] ≥ 70% of entries return a usable image URL *(14/16 = 87.5%; 2 genuine misses: "recumbent bicycle rider low profile", "liquid democracy delegate vote network diagram"; 3 initial failures were Wikimedia rate-limit artifacts, resolved on retry)*
+- [x] Hit rate recorded: **87.5% (14/16)**
 
 ---
 
@@ -66,13 +66,11 @@ After at least one live A2 run, run `fetchEntryImage` against the `search_term` 
 
 Once all criteria above are checked, the winning prompts are copied from `eval.mjs` back to the production files.
 
-- [ ] A1 prompt copied to `lib/validate/validate.ts:SYSTEM_PROMPT` (or confirmed unchanged)
-- [ ] A2 prompt copied to `lib/spectrum/generate.ts:SYSTEM_PROMPT` (or confirmed unchanged)
+- [x] A1 prompt copied to `lib/validate/validate.ts:SYSTEM_PROMPT` (or confirmed unchanged)
+- [x] A2 prompt copied to `lib/spectrum/generate.ts:SYSTEM_PROMPT` (or confirmed unchanged)
 
 ---
 
 ## Result
 
-*(Fill in when all criteria above are checked)*
-
-**Met / Not met**
+**Met.** All criteria checked. Winning prompts promoted to production. Wikimedia hit rate 87.5% (14/16) — above 70% threshold. Step 12 complete.
