@@ -295,13 +295,17 @@ Parallel workstream. UI built against hardcoded responses first.
 
 | Concern | Status | Notes |
 |---|---|---|
-| Spectrum quality and coherence | `not started` | — |
-| Self-validation behavior | `not started` | — |
-| Schema compliance consistency | `not started` | — |
-| Context-aware search_term quality | `not started` | — |
-| Wikimedia hit rate for search_terms | `not started` | — |
-| Token profiling for MAX_TOKENS_SPECTRUM | `not started` | — |
-| Edge cases (abstract, extreme, absurd) | `not started` | — |
+| Spectrum quality and coherence | `in progress` | eval harness built; live runs pending |
+| Self-validation behavior | `in progress` | eval harness built; live runs pending |
+| Schema compliance consistency | `in progress` | automated schema checks in eval harness |
+| Context-aware search_term quality | `in progress` | heuristic check + manual review in harness |
+| Wikimedia hit rate for search_terms | `not started` | run after A2 live pass produces search_terms |
+| Token profiling for MAX_TOKENS_SPECTRUM | `in progress` | token count reported per case; run pending |
+| Edge cases (abstract, extreme, absurd) | `in progress` | consciousness + paperclip in eval set |
+
+**Eval harness:** `artifacts/prompt-eval/eval.mjs` — standalone ESM script. Dry-run: `node artifacts/prompt-eval/eval.mjs`. Live: `USE_LIVE_API=true ANTHROPIC_API_KEY=<key> node artifacts/prompt-eval/eval.mjs`. Supports `SKIP_A1=true` / `SKIP_A2=true`.
+
+**Iteration workflow:** Edit prompt in eval.mjs → run live → review output → repeat → copy winning prompt to production file (`lib/validate/validate.ts` for A1, `lib/spectrum/generate.ts` for A2).
 
 ---
 
