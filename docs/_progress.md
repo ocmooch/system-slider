@@ -263,7 +263,6 @@ Server-side only. API key never in client bundle.
 ### A1 — Call 1: Pre-flight Validation
 **Scope:** Input normalization, correction, ambiguity detection
 **Returns:** `{ valid, corrected_input, suggestions? }`
-**Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
 **Status:** `built`
 **Session notes:** Pre-build declaration complete. Implementation done with mock simulation layer (no live API calls). Exit condition checkpoint shows all six test cases passing in mock mode: three classification paths (CLEAN/CORRECTED/AMBIGUOUS), 200-char boundary, 201-char route-level reject, empty string. Live API path implemented and gated behind `USE_LIVE_API=true`. Post-build summary generated and validated by user — all exit conditions met. Adapter contract verified and promoted to `docs/architecture.md`. Ready for A2 integration. Model: `claude-haiku-4-5`.
 
@@ -275,7 +274,6 @@ Server-side only. API key never in client bundle.
 **Scope:** Full spectrum generation for validated concept + framing; self-validation prompt behavior; anchor facts included; JSON schema compliance
 **Model:** claude-sonnet-4-6
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
-**Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
 **Status:** `built`
 **Session notes:** `generateSpectrum(concept, framing?)` implemented as a Node.js evaluation script with mock simulation layer (same pattern as A1). Three concept inputs tested (Bicycle, Observable Universe, Democracy) against five exit conditions: schema validation, entry count, anchor invariant, anchor-only facts, is_extreme detection. All passed. Live API path implemented and gated behind `USE_LIVE_API=true`; prompt caching marker on system prompt (Sonnet activates at ≥1024 tokens — system prompt exceeds threshold). Manual shape validator used in spike; Zod is the production replacement at integration. `sort_options` present as opaque array (`[]` in mocks) — shape TBD post-MDS. `MAX_TOKENS_SPECTRUM` set to 6000 (profiling at Step 12). Two-schema separation noted for integration: strict `CallTwoResponseSchema` validates the raw API response at ingestion; loose `Entry` state type allows any entry to have facts after Call 3 runs — point 4's `facts: null` invariant is a response contract check only, not a persistent app-state invariant. Provisional adapter contract: consumes `{ concept: string, framing?: string }`; exposes `generateSpectrum(concept, framing?): Promise<SpectrumResponse>`.
 
@@ -327,8 +325,6 @@ Parallel workstream. UI built against hardcoded responses first.
 
 **Persistent warm cache** — in-memory for MVP; abstract interface already defined for easy swap to Redis / Upstash.
 
-**ADR-012 (prompt injection mitigation)** — no ADR created yet; cut at A1 or A2 session if a rationale record is wanted for the security controls in `docs/architecture/api.md`.
-
 **`CACHE_MAX_SIZE` review** — value kept at 100; revisit during S5 design once Redis/Upstash tier is scoped; may be revised or removed.
 
 **Image sourcing evolution** — `fetchEntryImage` adapter defined now. Generative API as future fill-in.
@@ -357,7 +353,7 @@ See `docs/roadmap.md` for the full phase-by-phase sequence and current position.
 
 *Verified adapter contracts are promoted here from session notes above once a component reaches `verified` status. Provisional contracts remain in session notes until promotion. See `docs/architecture.md` — Adapter Contracts for lifecycle rules.*
 
-*(No verified contracts yet.)*
+*A1 (Call 1 Pre-flight Validation) promoted to `docs/architecture.md` (2026-05-04). All other contracts remain provisional — see session notes above.*
 
 ---
 

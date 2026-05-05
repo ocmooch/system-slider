@@ -114,7 +114,7 @@ All defined in a single constants file. Never inline these values.
 | `ENTRY_COUNT` | 20 | Maximum / default cap; actual count is entries.length from Call 2 |
 | `ANCHOR_DEFAULT_POSITION` | `Math.round(entries.length / 2)` | Dynamic midpoint — never a hardcoded number |
 | `PRELOAD_WINDOW` | 3 | Image preload radius around current position |
-| `FACTS_DEBOUNCE_MS` | 800 | ms after scroll stop before facts batch fetches |
+| `FACTS_DEBOUNCE_MS` | 500 | ms after scroll stop before facts batch fetches |
 | `FACTS_BATCH_SIZE` | 3 | Entries per facts fetch (settled ± 1) |
 | `MAX_FRAMING_HISTORY` | 5 | Max stored framing history entries |
 | `SORT_OPTIONS_COUNT` | 3 | Number of axis sort options Claude generates per spectrum |

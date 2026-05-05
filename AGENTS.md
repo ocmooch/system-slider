@@ -62,7 +62,7 @@ Auto-invoked when generating any spike artifact. Canonical scaffold reference:
 
 ## Hardcoded example responses
 
-UI is built against hardcoded JSON before prompt engineering — decouples UI from API reliability. Three examples in `docs/.support-ref/.migration/example-responses.json`:
+UI is built against hardcoded JSON before prompt engineering — decouples UI from API reliability. Three examples in `docs/.support-ref/.archive/.migration/example-responses.json`:
 
 - `"Bicycle"` — mechanical complexity axis; mid-placement
 - `"Observable Universe"` — physical size axis; `is_extreme: true` case
