@@ -7,7 +7,7 @@
  *
  * Iteration workflow:
  *   1. Edit A1_SYSTEM_PROMPT or A2_SYSTEM_PROMPT below to test a variation.
- *   2. Run: USE_LIVE_API=true ANTHROPIC_API_KEY=<key> node artifacts/prompt-eval/eval.mjs
+ *   2. Run: USE_LIVE_API=true node artifacts/prompt-eval/eval.mjs
  *   3. Review output. Adjust prompts and repeat.
  *   4. When satisfied, copy the winning prompt back to the production file.
  *      A1 → lib/validate/validate.ts:SYSTEM_PROMPT
@@ -17,17 +17,42 @@
  *   # Dry-run (no API calls — prints prompts and test plan):
  *   node artifacts/prompt-eval/eval.mjs
  *
- *   # Live evaluation:
- *   USE_LIVE_API=true ANTHROPIC_API_KEY=<key> node artifacts/prompt-eval/eval.mjs
+ *   # Live evaluation (API key loaded from .env.local automatically):
+ *   USE_LIVE_API=true node artifacts/prompt-eval/eval.mjs
  *
  *   # A2 only (skip A1):
- *   USE_LIVE_API=true SKIP_A1=true ANTHROPIC_API_KEY=<key> node artifacts/prompt-eval/eval.mjs
+ *   USE_LIVE_API=true SKIP_A1=true node artifacts/prompt-eval/eval.mjs
  *
  *   # A1 only:
- *   USE_LIVE_API=true SKIP_A2=true ANTHROPIC_API_KEY=<key> node artifacts/prompt-eval/eval.mjs
+ *   USE_LIVE_API=true SKIP_A2=true node artifacts/prompt-eval/eval.mjs
+ *
+ * Key handling: ANTHROPIC_API_KEY is auto-loaded from .env.local at the project
+ * root. Never pass the key on the command line — it would appear in shell history.
  */
 
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import Anthropic from '@anthropic-ai/sdk';
+
+// ─── Load .env.local ──────────────────────────────────────────────────────────
+// Reads ANTHROPIC_API_KEY (and any other vars) from .env.local at the project
+// root. Does not override variables already set in the shell environment.
+// Never pass the key on the CLI — shell history is not a safe store.
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const envPath = resolve(__dirname, '../../.env.local');
+try {
+  const envContent = readFileSync(envPath, 'utf8');
+  for (const line of envContent.split('\n')) {
+    const match = line.match(/^([A-Z_][A-Z0-9_]*)=(.+)$/);
+    if (match && !Object.prototype.hasOwnProperty.call(process.env, match[1])) {
+      process.env[match[1]] = match[2].trim();
+    }
+  }
+} catch {
+  // .env.local not present — rely on environment variables already set
+}
 
 // ─── Client ───────────────────────────────────────────────────────────────────
 
