@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 3 in progress. Steps 10–12 complete. Step 13 next: wire `POST /api/facts` and connect S3 request queue (both components spiked and ready).
+**Current position:** Phase 3 complete. All steps 10–13 done. Phase 4 (polish) next.
 
 ---
 
@@ -45,12 +45,12 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | 10 | Wire up Wikimedia image lookup via fetchEntryImage adapter (S4) | spike complete |
 | 11 | Wire up Call 1 and Call 2 API routes (A1, A2) + S5 cache | complete |
 | 12 | Prompt engineering iteration | complete |
-| 13 | Wire up Call 3 with request queue (A3, S3) | A3 spike complete · S3 spike complete · integration not started |
+| 13 | Wire up Call 3 with request queue (A3, S3) | complete |
 
 **Phase 3 notes:**
 - ADR-012 (prompt injection mitigation): created — see `docs/adr/012-prompt-injection-mitigation.md`. Controls specified in `docs/architecture/api.md`.
 - Step 11 (S5, alongside A2): `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed.
-- Step 13 (A3 + S3): S3 timing feel spiked out of sequence (`artifacts/s3-request-queue/`); A3 spiked out of sequence (`artifacts/a3-call-3/`). Constants confirmed: `FACTS_DEBOUNCE_MS` 500ms, `FACTS_BATCH_SIZE` 3, timeout 8000ms. Integration not started — wire `POST /api/facts` and connect S3 request queue at this step.
+- Step 13 (A3 + S3): `lib/facts/types.ts`, `lib/facts/generate.ts`, `app/api/facts/route.ts` built. `POST /api/facts` verified in dev server (mock mode): full batch, single-entry, framing-active, empty batch short-circuit, over-limit 400, missing field 400 — all correct. S3 spike updated with `USE_REAL_API` flag and `callRealA3()` path to close the integration.
 
 ---
 
