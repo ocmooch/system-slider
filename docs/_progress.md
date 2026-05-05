@@ -136,9 +136,9 @@ Thumbnail trigger, menu overlay, and all menu actions.
 
 **Dependencies:** U1 scroll engine (return to anchor), S2 state management (menu state, framing history)
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** All five menu actions verified: re-prompt flashes a confirmation pill and closes; re-frame switches to an inline sub-view with a text input and a submit-disabled-until-typed gate, then shows a "building..." state on submit; return-to-anchor calls `navigateToCard(S.anchorIndex)` and closes; show/hide facts toggles `S.factsVisible` and updates the action label in place; reset navigates to anchor, hides facts, and flashes a pill. Framing history is a horizontal drawer — `menu-track` slides via `transform` on `history-open` class; back button slides back to the action list. Menu open/close transitions (opacity + transform) are JS-owned: durations read from `feel.menuOpenDuration` and applied at runtime so tuning panel adjustments take effect immediately without a reload. Backdrop opacity likewise applied from `feel.menuBackdropOpacity`. All feel values confirmed: menu open duration 200ms, menu backdrop opacity 0.75, drawer slide duration 150ms. Menu view state (`actions` | `reframe` | `history`) tracked in `S.menuView`; reset to `actions` after close completes (delayed `menuOpenDuration + 50ms` to avoid visible state flash during close animation). Provisional adapter contract: anchor thumbnail reads `anchorIndex` from S2 state; "return to anchor" dispatches a scroll-navigate action via `useSliderScroll`; re-frame submission triggers Call 1 re-entry with the new framing string; show/hide facts dispatches to `ui.factsVisibility`; reset dispatches a combined anchor-navigate + facts-hide action.
 
 ---
 
@@ -210,9 +210,9 @@ Facts-on-demand loading. Highest-risk implementation detail.
 
 **Dependencies:** S2 state management, A3 Call 3 API route
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** Timing feel evaluated via a three-panel observability artifact: scroll control (left), per-entry state panel (center), and live queue + cache inspector (right). Settle bar animates the debounce window in real time. Two-tier queue confirmed: priority queue (settled entry only, fires alone) drains fully before neighbor batch queue begins. Neighbors fire in batches of `FACTS_BATCH_SIZE`. Error taxonomy established: permanent errors (404-like, ~30% of errors) → `failed` state, no retry affordance; transient errors → `error` state, manual retry button re-queues at front of priority queue. Cache deduplication in `isEligible()` checks both `factsCache` and `entryStates` before enqueue — no duplicate requests possible. Queue re-sorts on each scroll step so the closest unloaded neighbor is always next. Confirmed constants: `FACTS_DEBOUNCE_MS` 500ms, `FACTS_BATCH_SIZE` 3, default timeout 8000ms.
 
 ---
 
@@ -227,28 +227,30 @@ Wikimedia lookup with abstracted interface.
 
 **Dependencies:** S1 schema (search_term field)
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** `fetchEntryImage(searchTerm)` queries Wikimedia Commons using `generator=search` against the File namespace (`gsrnamespace=6`), requests 20 candidates, and sorts by search result index so the first hit wins — not arbitrary API key order. URL validation strips query strings before the extension check (fixes a miss where `.jpg?width=…` was misread as no extension), then filters to jpg/png/webp only to exclude PDFs and SVGs. Display URL prefers the API-provided `thumburl` (480px-wide scaled version) over the full source URL. sessionStorage caching keyed at `s4:img:{searchTerm}`; null results cached with a `__null__` sentinel to avoid re-fetching known misses; network errors not cached. Returns `{ url: string|null, fromCache: boolean }`. Six test terms span concrete (bicycle), proper-noun (Gossamer Condor), abstract/scientific (observable universe), diagram-type (proton particle physics), civic (voting booth), and low-hit (technocracy governance) — all evaluated in browser, exit condition met. Fallback to emoji or styled label is a rendering concern — adapter responsibility ends at returning null. Provisional adapter contract: consumes `search_term: string` from S1 schema; exposes `fetchEntryImage(searchTerm): Promise<{ url: string|null, fromCache: boolean }>`.
 
 ---
 
 ### S5 — Server-side Cache
-In-memory cache for Call 2 responses.
+Next.js `use cache` (Next.js 15) as baseline for Call 2 response caching; Redis/Upstash as swap target behind `cache.get` / `cache.set` adapter.
 
-**Scope:** `cache.get` / `cache.set` interface, `CACHE_MAX_SIZE` cap, eviction policy
+**Scope:** `use cache` directive on Call 2 route handler; cache key derived from concept + framing (normalized); adapter interface (`cache.get` / `cache.set`) wrapping framework cache. `CACHE_MAX_SIZE` cap and LRU eviction are Redis/Upstash-tier concerns — not in scope for the baseline.
 
 **Adapter boundary:** Cache logic behind simple interface. Redis/Upstash swap requires changes in one file only.
 
-**Note:** Dies on every Vercel deploy — expected behavior for demo. Document in project space. `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed.
+**Note:** `CACHE_MAX_SIZE` (currently 100) may be revised or removed once Redis/Upstash tier is designed. Eviction behavior at baseline is platform-managed via Next.js Data Cache — not custom LRU. In-memory process-local cache is explicitly not valid on Vercel serverless.
 
-**Exit condition:** Repeated calls for same concept + framing hit cache, not API.
+**Exit condition:** Repeated calls for the same concept+framing return the cached response and confirm no second invocation of the Call 2 handler. Verified at integration with A2.
 
-**Dependencies:** A2 Call 2 API route
+**Dependencies:** A2 Call 2 API route — S5 cannot be verified in isolation; `use cache` lives on the A2 handler. Per roadmap, S5 builds alongside A2 (Step 11).
 
-**Status:** `not started`
+**Status:** `built`
 
-**Session notes:** —
+**Session notes:** Baseline implementation revised from in-memory LRU to Next.js `use cache` — in-memory process-local cache is not valid on Vercel serverless (per `architecture.md`). `CACHE_MAX_SIZE` and LRU eviction apply to the Redis/Upstash swap tier only. `architecture.md` adapter table already reflected this; `_progress.md` was stale. Spike scope revised and pre-build declaration updated. Spike executed as a Node.js evaluation script (`spike.js`) with a Map-based simulation layer. All five test groups passed: cache hit semantics, independent distinct-concept entries, case/whitespace normalization, absent/empty-string framing equivalence, and distinct-framing separation. Provisional adapter contract: `getCachedSpectrum(concept, framing?)` wraps a mock handler via `cache.get` / `cache.set`; at Step 11, the Map is replaced by the `use cache` directive on the A2 route handler. `normalizeKey` and the get/set interface are the stable swap boundary.
+
+*Step 11 integration:* `use cache` requires Next.js canary; `unstable_cache` from `next/cache` used instead — same semantics, stable Next.js 15. `lib/spectrum/cache.ts` contains `normalizeKey` + `getCachedSpectrum`. `lib/spectrum/generate.ts` wraps `generateSpectrumImpl` in `unstable_cache(['spectrum'], { revalidate: false })`. Verified in dev server: three case/whitespace variants of "Bicycle" → single `[A2]` log entry; "Democracy" → new log entry; framed "Bicycle" → new log entry; repeated framed call → cache hit. All five S5 spike semantics confirmed in Next.js runtime.
 
 ---
 
@@ -262,8 +264,8 @@ Server-side only. API key never in client bundle.
 **Scope:** Input normalization, correction, ambiguity detection
 **Returns:** `{ valid, corrected_input, suggestions? }`
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
-**Status:** `not started`
-**Session notes:** —
+**Status:** `spike complete`
+**Session notes:** Pre-build declaration complete. Implementation done with mock simulation layer (no live API calls). Exit condition checkpoint shows all six test cases passing in mock mode: three classification paths (CLEAN/CORRECTED/AMBIGUOUS), 200-char boundary, 201-char route-level reject, empty string. Live API path implemented and gated behind `USE_LIVE_API=true`. Post-build summary generated and validated by user — all exit conditions met. Adapter contract verified and promoted to `docs/architecture.md`. Ready for A2 integration. Model: `claude-haiku-4-5`.
 
 ---
 
@@ -272,8 +274,8 @@ Server-side only. API key never in client bundle.
 **Model:** claude-sonnet-4-20250514
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
-**Status:** `not started`
-**Session notes:** —
+**Status:** `built`
+**Session notes:** `generateSpectrum(concept, framing?)` implemented as a Node.js evaluation script with mock simulation layer (same pattern as A1). Three concept inputs tested (Bicycle, Observable Universe, Democracy) against five exit conditions: schema validation, entry count, anchor invariant, anchor-only facts, is_extreme detection. All passed. Live API path implemented and gated behind `USE_LIVE_API=true`; prompt caching marker on system prompt (Sonnet activates at ≥1024 tokens — system prompt exceeds threshold). Manual shape validator used in spike; Zod is the production replacement at integration. `sort_options` present as opaque array (`[]` in mocks) — shape TBD post-MDS. `MAX_TOKENS_SPECTRUM` set to 6000 (profiling at Step 12). Two-schema separation noted for integration: strict `CallTwoResponseSchema` validates the raw API response at ingestion; loose `Entry` state type allows any entry to have facts after Call 3 runs — point 4's `facts: null` invariant is a response contract check only, not a persistent app-state invariant. Provisional adapter contract: consumes `{ concept: string, framing?: string }`; exposes `generateSpectrum(concept, framing?): Promise<SpectrumResponse>`.
 
 ---
 

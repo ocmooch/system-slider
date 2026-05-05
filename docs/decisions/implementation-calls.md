@@ -86,3 +86,51 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **`inputHint` clears on first keystroke** — Hint shown after correction rejection ("phrases must be interpretable to continue") disappears as soon as the user starts typing, avoiding a persistent display that reads as a blocking error state.
 
 **Fixture B strategy: mock case selector overrides typed input** — The fixture selector drives the Call 1 mock response type regardless of input field content. Input field remains editable for flow evaluation; response type is fixture-controlled. Language-quality logic (spell correction, search-engine-style disambiguation) is a future implementation requirement — approximated by fixture for spike purposes.
+
+---
+
+## S4 — Image Sourcing
+
+**Sort candidates by `page.index`, not object key order** — Wikimedia `query.pages` is a keyed object whose iteration order is arbitrary. Each page has an `index` field reflecting its search-result rank. Sorting by ascending index ensures the highest-relevance result wins, not a random entry from the batch.
+
+**Strip query strings before extension validation** — Wikimedia source URLs frequently include suffixes like `?width=480`. Without `url.split('?')[0]`, the extension regex silently skips valid jpg/png/webp files whose path ends before the `?`.
+
+**Prefer `thumburl` over source `url` for display** — The API returns a 480px-wide `thumburl` when `iiurlwidth=480` is set. This avoids loading multi-MB originals. `thumburl` is always present when the parameter is set and the image is renderable.
+
+**Cache null results with `__null__` sentinel** — `sessionStorage.getItem` returns `null` for both missing keys and stored nulls. A sentinel string distinguishes "this term was fetched and returned nothing" from "this term has never been fetched," preventing redundant re-fetches for confirmed misses.
+
+**Do not cache network/HTTP errors** — Only resolved fetches (success or known null) are written to sessionStorage. Transient failures (network drop, 5xx) return `{ url: null, fromCache: false }` without writing, so a retry on next load will re-attempt the request.
+
+**Test term descriptiveness is load-bearing for hit rate** — Spike used multi-word descriptive phrases matching the expected style of Call 2 `search_term` output (e.g., `"classic bicycle side view"` over `"bicycle"`). The adapter is a pass-through — it does not enrich search terms. Hit rate depends on prompt engineering producing good `search_term` values in Call 2 output.
+
+---
+
+## A2 — Call 2: Spectrum Generation
+
+**No Zod in spike — manual shape validator** — Zod not installed in the project; `validateShape()` mirrors what Zod will enforce at integration. Keeps spike self-contained without adding a mid-spike dependency. Zod belongs at integration time alongside the Next.js route handler.
+
+**Two-schema separation for integration** — `CallTwoResponseSchema` (strict, enforces `facts: null` for non-anchors) validates the raw Call 2 API response once at ingestion. `Entry` in app state is typed loosely (`facts: string | null`, no constraint on which entries are populated) — Call 3 writes into state after ingestion, never back through the response validator. Point 4 of the exit condition is a response contract check, not a persistent app-state invariant.
+
+**`sort_options` as opaque array** — SortOption shape is TBD post-MDS. Present in schema as `{ type: 'array' }` and as `[]` in mock responses. Shape to be finalized when axis sort is scoped.
+
+**`MAX_TOKENS_SPECTRUM` set to 6000** — Upper-bound estimate from architecture doc (5000–6000 with anchor facts). Actual token profiling is Step 12 (prompt engineering iteration).
+
+---
+
+## S5 — Server-side Cache
+
+**Interactive confirmation prompt** — Script ends with a `readline` question requiring "y" to confirm the exit condition; exits non-zero on "n". Makes the evaluation explicit and auditable — "y" confirms the run was observed and verified, not just executed without reading output.
+
+**`size` getter on `SpectrumCache`** — Not part of the adapter interface. Added to enable test assertions verifying expected cache entry count per group. Remove at integration.
+
+---
+
+## A1 — Call 1: Pre-flight Validation
+
+**Mock layer keyed by exact trimmed input with unrecognized-input fallback** — boundary test input (`"Bicycle…"`) hits the fallback path deliberately; any unrecognized string returns `{ valid: true, corrected_input: trimmed, suggestions: [] }`. This is the correct default behavior when no classification mock is defined.
+
+**`USE_LIVE_API` env var guard in single file** — live and mock paths coexist in `spike.js` without forking the file; the guard is a simulation convenience and should be removed when the function is integrated into the A2 route.
+
+**`valid: false` is gibberish-only** — misspellings (`"Bisycle"`) and ambiguous inputs (`"Mercury"`) are `valid: true`; the classification gates only completely unintelligible input. This is a prompt design decision that shapes how A2 and the UI handle early rejection.
+
+**Prompt caching marker present but inactive** — `cache_control: { type: "ephemeral" }` on the system prompt is below Haiku's 4096-token activation threshold; included as the correct pattern for A2 where the system prompt will be large enough to activate.
