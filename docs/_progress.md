@@ -272,8 +272,8 @@ Server-side only. API key never in client bundle.
 **Model:** claude-sonnet-4-20250514
 **Max tokens:** `MAX_TOKENS_SPECTRUM` (profile before setting)
 **Note:** Cut ADR-012 (prompt injection mitigation) at this session if a formal rationale record is wanted — security controls are specified in `docs/architecture/api.md`.
-**Status:** `not started`
-**Session notes:** —
+**Status:** `spike complete`
+**Session notes:** `generateSpectrum(concept, framing?)` implemented as a Node.js evaluation script with mock simulation layer (same pattern as A1). Three concept inputs tested (Bicycle, Observable Universe, Democracy) against five exit conditions: schema validation, entry count, anchor invariant, anchor-only facts, is_extreme detection. All passed. Live API path implemented and gated behind `USE_LIVE_API=true`; prompt caching marker on system prompt (Sonnet activates at ≥1024 tokens — system prompt exceeds threshold). Manual shape validator used in spike; Zod is the production replacement at integration. `sort_options` present as opaque array (`[]` in mocks) — shape TBD post-MDS. `MAX_TOKENS_SPECTRUM` set to 6000 (profiling at Step 12). Two-schema separation noted for integration: strict `CallTwoResponseSchema` validates the raw API response at ingestion; loose `Entry` state type allows any entry to have facts after Call 3 runs — point 4's `facts: null` invariant is a response contract check only, not a persistent app-state invariant. Provisional adapter contract: consumes `{ concept: string, framing?: string }`; exposes `generateSpectrum(concept, framing?): Promise<SpectrumResponse>`.
 
 ---
 

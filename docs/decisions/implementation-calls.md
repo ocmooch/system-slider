@@ -105,6 +105,18 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 
 ---
 
+## A2 — Call 2: Spectrum Generation
+
+**No Zod in spike — manual shape validator** — Zod not installed in the project; `validateShape()` mirrors what Zod will enforce at integration. Keeps spike self-contained without adding a mid-spike dependency. Zod belongs at integration time alongside the Next.js route handler.
+
+**Two-schema separation for integration** — `CallTwoResponseSchema` (strict, enforces `facts: null` for non-anchors) validates the raw Call 2 API response once at ingestion. `Entry` in app state is typed loosely (`facts: string | null`, no constraint on which entries are populated) — Call 3 writes into state after ingestion, never back through the response validator. Point 4 of the exit condition is a response contract check, not a persistent app-state invariant.
+
+**`sort_options` as opaque array** — SortOption shape is TBD post-MDS. Present in schema as `{ type: 'array' }` and as `[]` in mock responses. Shape to be finalized when axis sort is scoped.
+
+**`MAX_TOKENS_SPECTRUM` set to 6000** — Upper-bound estimate from architecture doc (5000–6000 with anchor facts). Actual token profiling is Step 12 (prompt engineering iteration).
+
+---
+
 ## A1 — Call 1: Pre-flight Validation
 
 **Mock layer keyed by exact trimmed input with unrecognized-input fallback** — boundary test input (`"Bicycle…"`) hits the fallback path deliberately; any unrecognized string returns `{ valid: true, corrected_input: trimmed, suggestions: [] }`. This is the correct default behavior when no classification mock is defined.
