@@ -2,7 +2,15 @@
 
 ## Session goal
 
-Test the assembled Next.js application on real iOS Safari and Android Chrome devices. Identify and fix any mobile-specific issues with scroll feel, snap behavior, touch event handling, and viewport geometry. File any failures that can't be resolved in session as issues.
+Pre-assembly mobile diagnostic: test each spike artifact (mds-assembly, u4-input-flow, u5-menu-anchor) in DevTools device emulation before the Next.js app is assembled. Surface and fix mobile-specific issues with scroll feel, snap behavior, touch event handling, and viewport geometry while the components are still isolated. Items that require full app context (e.g. keyboard-obscuring-input) are noted as deferred to post-assembly.
+
+Session runs in two phases:
+
+**Phase 1 — DevTools diagnostic pass (this session):** Chrome DevTools device emulation (iPhone 14 Pro + Pixel 7 profiles). Test each artifact against its relevant protocol items. Fix issues found. Deferred items noted explicitly.
+
+**Phase 2 — Real-device sign-off (post-assembly):** iOS Safari (real iPhone) and Android Chrome (mid-range device). Runs the full 15-item protocol against the assembled Next.js app. Exit condition sign-off requires Phase 2.
+
+File any failures that can't be resolved in session as issues.
 
 ---
 
@@ -14,14 +22,19 @@ All spike components complete (U1–U5, S1–S5, A1–A3). API integration defer
 
 ## Test surface
 
-- **iOS Safari** — latest release; real iPhone (simulator acceptable only if no device is available, but real device preferred for touch physics accuracy)
-- **Android Chrome** — latest release; mid-range device preferred (not flagship — representative of real-world performance)
+**Phase 1 (DevTools):**
+- Chrome DevTools → iPhone 14 Pro (390×844, touch enabled, UA spoofed)
+- Chrome DevTools → Pixel 7 (412×915, touch enabled, UA spoofed)
+
+**Phase 2 (real device — required for exit condition):**
+- iOS Safari — latest release; real iPhone preferred for touch physics accuracy
+- Android Chrome — latest release; mid-range device preferred (not flagship)
 
 ---
 
 ## Test protocol
 
-Run each item on both devices. Mark as pass / fail / partial.
+Run each item on both DevTools profiles (Phase 1), then both real devices (Phase 2). Mark as pass / fail / partial.
 
 ### Scroll feel
 
@@ -79,15 +92,53 @@ Run each item on both devices. Mark as pass / fail / partial.
 
 ## Exit condition
 
-All 15 protocol items pass on at least one iOS device and at least one Android device.
+**Phase 1 (DevTools diagnostic — this session):** All testable protocol items evaluated on both DevTools profiles across mds-assembly, u4-input-flow, and u5-menu-anchor. Issues found and fixed (or filed). Deferred items listed explicitly with reason.
 
-Any item that fails: document with device model, OS version, browser version, and a description of the observed behavior. File as an issue or fix in session.
+**Phase 2 (real-device sign-off — post-assembly, required for step completion):** All 15 protocol items pass on at least one real iOS device and at least one real Android device against the assembled Next.js app.
+
+Any item that fails: document with artifact, device profile, and a description of the observed behavior. Fix in session or file as an issue.
 
 ---
 
 ## Not in scope
 
 - Star field performance — tested at Step 16
-- Browser simulators / DevTools device emulation (acceptable for initial diagnosis only — not for exit condition sign-off)
+- DevTools device emulation as exit condition sign-off (valid for Phase 1 diagnostic only)
 - Tablet or landscape-only testing
 - Accessibility audit
+
+---
+
+## Diagnostic Results — Phase 1
+
+**Session:** DevTools emulation (iPhone 14 Pro 390×844, Pixel 7 412×915)
+
+### Issues found
+
+| # | Test | Result | Root cause |
+|---|---|---|---|
+| 1–4 | Scroll feel | Fail | `onPointerMove` reads `clientX` only; portrait vertical swipe produces zero delta — drag never commits |
+| 5 | Chrome thumb drag | Fail | Chrome drag uses only `mousedown`/`mousemove`/`mouseup` — no touch events |
+| 6 | Chrome track tap | Fail | Same — touch events absent |
+| 7 | Chrome sync (rapid scroll) | Fail (blocked by #1) | — |
+| 8–10 | Facts panel | Fail (blocked by #1) | — |
+| 11–15 | Input flow / menu | Deferred | Requires full app context; not in mds-assembly scope |
+
+**Layout incompatibility (blocker):** The entire layout is hardcoded horizontal — entries side-by-side, chrome at bottom. Incompatible with portrait design (vertical entries, right-edge chrome).
+
+### Fixes applied (in this session)
+
+- Responsive CSS: `@media (orientation: portrait)` adds vertical track, right-edge chrome, full-width cards
+- Orientation-aware JS: `S.portrait` flag; `activeStride()` selects H or V constant; render uses `translateY` in portrait
+- Pointer handlers generalized to `coord` (X or Y per orientation)
+- Chrome touch events added: thumb touchstart + merged touchmove/touchend
+- `dvh` height override (Android address bar)
+- `overscroll-behavior: none` (iOS bounce)
+- `touch-action: none` on `#stage` (browser pan suppression)
+
+### Remaining for Phase 2 (real device)
+
+- Real-device sign-off on all 15 protocol items
+- Tap vs drag threshold (8px) — confirm on real touch hardware
+- Orientation rotation test — confirm scroll state survives device rotate
+- iOS Safari bounce — verify `overscroll-behavior: none` sufficient
