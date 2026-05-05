@@ -246,9 +246,9 @@ Next.js `use cache` (Next.js 15) as baseline for Call 2 response caching; Redis/
 
 **Dependencies:** A2 Call 2 API route — S5 cannot be verified in isolation; `use cache` lives on the A2 handler. Per roadmap, S5 builds alongside A2 (Step 11).
 
-**Status:** `not started`
+**Status:** `spike complete`
 
-**Session notes:** Baseline implementation revised from in-memory LRU to Next.js `use cache` — in-memory process-local cache is not valid on Vercel serverless (per `architecture.md`). `CACHE_MAX_SIZE` and LRU eviction apply to the Redis/Upstash swap tier only. `architecture.md` adapter table already reflected this; `_progress.md` was stale. Spike scope revised and pre-build declaration updated. S5 deferred to Step 11 alongside A2 — cannot be meaningfully isolated from the A2 route handler in a browser artifact.
+**Session notes:** Baseline implementation revised from in-memory LRU to Next.js `use cache` — in-memory process-local cache is not valid on Vercel serverless (per `architecture.md`). `CACHE_MAX_SIZE` and LRU eviction apply to the Redis/Upstash swap tier only. `architecture.md` adapter table already reflected this; `_progress.md` was stale. Spike scope revised and pre-build declaration updated. Spike executed as a Node.js evaluation script (`spike.js`) with a Map-based simulation layer. All five test groups passed: cache hit semantics, independent distinct-concept entries, case/whitespace normalization, absent/empty-string framing equivalence, and distinct-framing separation. Provisional adapter contract: `getCachedSpectrum(concept, framing?)` wraps a mock handler via `cache.get` / `cache.set`; at Step 11, the Map is replaced by the `use cache` directive on the A2 route handler. `normalizeKey` and the get/set interface are the stable swap boundary.
 
 ---
 

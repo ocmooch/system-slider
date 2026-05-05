@@ -117,6 +117,14 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 
 ---
 
+## S5 — Server-side Cache
+
+**Interactive confirmation prompt** — Script ends with a `readline` question requiring "y" to confirm the exit condition; exits non-zero on "n". Makes the evaluation explicit and auditable — "y" confirms the run was observed and verified, not just executed without reading output.
+
+**`size` getter on `SpectrumCache`** — Not part of the adapter interface. Added to enable test assertions verifying expected cache entry count per group. Remove at integration.
+
+---
+
 ## A1 — Call 1: Pre-flight Validation
 
 **Mock layer keyed by exact trimmed input with unrecognized-input fallback** — boundary test input (`"Bicycle…"`) hits the fallback path deliberately; any unrecognized string returns `{ valid: true, corrected_input: trimmed, suggestions: [] }`. This is the correct default behavior when no classification mock is defined.
