@@ -57,4 +57,4 @@ None.
 
 ## Suggested next step
 
-Proceed to Step 12: wire `POST /api/facts` as a Next.js route, integrating `generateFacts()` with the S3 request queue and replacing the mock simulation layer with live Claude calls.
+Proceed to Step 13: wire `POST /api/facts` as a Next.js route, integrating `generateFacts()` with the S3 request queue and replacing the mock simulation layer with live Claude calls. Step 12 (prompt engineering iteration) precedes this — complete Step 12 before wiring A3 + S3.
