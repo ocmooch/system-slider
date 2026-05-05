@@ -5,6 +5,14 @@ const FACTS_DEBOUNCE_MS = 500;
 const FRAMING_ID = 'spike-framing-001';
 const WHEEL_THRESHOLD = 40; // accumulated px before stepping one index
 
+// Set true to call POST /api/facts instead of the mock.
+// Requires dev server running at http://localhost:3001.
+const USE_REAL_API = false;
+
+// Context sent to the real API — matches the fixture pool (animals by size).
+const SYSTEM_CTX = 'Living things and objects by size';
+const AXIS_CTX = 'physical size';
+
 const ENTRIES = ALL_ENTRIES; // from shared/fixture.js
 
 // ── State ──
@@ -64,13 +72,28 @@ function resetState() {
   renderAll();
 }
 
-// ── Mock A3 ──
-async function mockA3(ids, framingId) {
-  const delay = parseInt(document.getElementById('delay-slider').value, 10);
-  const errorRate = parseFloat(document.getElementById('error-rate').value);
+// ── A3 call ──
+// In mock mode: simulates delay, error rate, and per-entry error types.
+// In real API mode: calls POST /api/facts; per-entry error simulation is bypassed.
+async function callA3(ids, framingId) {
   const timeoutMs = getTimeoutMs();
 
-  const response = new Promise(resolve => {
+  const responsePromise = USE_REAL_API
+    ? callRealA3(ids, framingId)
+    : callMockA3(ids, framingId);
+
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('timeout')), timeoutMs)
+  );
+
+  return Promise.race([responsePromise, timeout]);
+}
+
+async function callMockA3(ids, framingId) {
+  const delay = parseInt(document.getElementById('delay-slider').value, 10);
+  const errorRate = parseFloat(document.getElementById('error-rate').value);
+
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({
         results: ids.map(id => {
@@ -81,18 +104,36 @@ async function mockA3(ids, framingId) {
             id,
             error: isError,
             errorType: isError ? (isPermanent ? 'permanent' : 'transient') : null,
-            facts: `Fact for ${id} [${framingId}]`
+            facts: `Fact for ${id} [${framingId}]`,
           };
-        })
+        }),
       });
     }, delay);
   });
+}
 
-  const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('timeout')), timeoutMs)
-  );
+async function callRealA3(ids) {
+  const entries = ids.map((id, i) => {
+    const entry = ENTRIES.find(e => e.id === id);
+    return { id, label: entry ? entry.label : id, position: i + 1 };
+  });
 
-  return Promise.race([response, timeout]);
+  const res = await fetch('/api/facts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ entries, system: SYSTEM_CTX, axis: AXIS_CTX }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  // Normalise to the shape processQueue expects — no per-result error fields
+  return {
+    results: (data.results ?? []).map(r => ({ id: r.id, facts: r.facts, error: false })),
+  };
 }
 
 // ── Enqueue ──
@@ -145,7 +186,7 @@ async function processQueue() {
   renderAll();
 
   try {
-    const result = await mockA3(batch, FRAMING_ID);
+    const result = await callA3(batch, FRAMING_ID);
     result.results.forEach(r => {
       if (r.error) {
         // Permanent errors (404-like) are terminal — no auto-retry, no manual retry

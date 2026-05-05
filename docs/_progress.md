@@ -210,9 +210,11 @@ Facts-on-demand loading. Highest-risk implementation detail.
 
 **Dependencies:** S2 state management, A3 Call 3 API route
 
-**Status:** `spike complete`
+**Status:** `built`
 
 **Session notes:** Timing feel evaluated via a three-panel observability artifact: scroll control (left), per-entry state panel (center), and live queue + cache inspector (right). Settle bar animates the debounce window in real time. Two-tier queue confirmed: priority queue (settled entry only, fires alone) drains fully before neighbor batch queue begins. Neighbors fire in batches of `FACTS_BATCH_SIZE`. Error taxonomy established: permanent errors (404-like, ~30% of errors) → `failed` state, no retry affordance; transient errors → `error` state, manual retry button re-queues at front of priority queue. Cache deduplication in `isEligible()` checks both `factsCache` and `entryStates` before enqueue — no duplicate requests possible. Queue re-sorts on each scroll step so the closest unloaded neighbor is always next. Confirmed constants: `FACTS_DEBOUNCE_MS` 500ms, `FACTS_BATCH_SIZE` 3, default timeout 8000ms.
+
+*Step 13 integration:* `artifacts/s3-request-queue/spike.js` updated with `USE_REAL_API` flag and `callRealA3()` that calls `POST /api/facts`. Real API path omits per-entry error simulation (errors are HTTP-level, not per-result). Mock path unchanged — error rate and delay sliders still active for feel evaluation.
 
 ---
 
@@ -282,8 +284,10 @@ Server-side only. API key never in client bundle.
 ### A3 — Call 3: Facts on Demand
 **Scope:** Batch facts retrieval for settled entry ± 1; cache check before firing
 **Returns:** `{ results: Array<{ id, facts }> }`
-**Status:** `spike complete`
+**Status:** `built`
 **Session notes:** `generateFacts(entries, system, axis, framing?)` implemented as a Node.js evaluation script with mock simulation layer (same pattern as A1/A2). Four test cases passed: full batch (3 entries), single-entry, framing-active, and malformed-response rejection. Boundary checks confirmed: empty batch short-circuits with `{ results: [] }` (no Claude call); over-limit (4+ entries) rejected before any Claude call. `validateShape()` is count-blind — it checks that every returned `id` exists in the input set, but does not require `results.length === entries.length`; count verification lives in the test runner assertions. S3 is responsible for detecting missing entries. Framing goes in the user turn only (never interpolated into the system prompt, per `api.md` security rules). Prompt caching marker on system prompt. Mock responses keyed by comma-joined entry IDs with `:framed` suffix. Model: `claude-haiku-4-5` (same as A1 — one sentence per entry, high-frequency call). Provisional adapter contract: consumes `{ entries: Array<{ id, label, position }>, system, axis, framing? }`; exposes `generateFacts(entries, system, axis, framing?): Promise<{ results: Array<{ id: string, facts: string }> }>` and at integration: `POST /api/facts`.
+
+*Step 13 integration:* `lib/facts/types.ts` (Zod schemas), `lib/facts/generate.ts` (TypeScript port), `app/api/facts/route.ts` (Next.js handler). Verified in dev server mock mode: all five test cases correct (full batch, single-entry, framing-active, empty-batch short-circuit, over-limit 400, invalid body 400). Live API path behind `USE_LIVE_API=true`; Zod replaces manual `validateShape()`. Batch-size enforcement at both function boundary and route boundary.
 
 ---
 
