@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 2 complete (steps 8–9 spike complete). Phase 3 in progress. S3 timing feel and A3 spiked out of sequence (Step 13 pre-work complete). S4 spike complete. Step 11 complete: A1 route verified in mock mode, A2 + S5 integrated in Next.js runtime, model migration applied. Step 12 (prompt engineering) is next.
+**Current position:** Phase 2 complete (steps 8–9 spike complete). Phase 3 in progress. S3 timing feel and A3 spiked out of sequence (Step 13 pre-work complete). S4 spike complete. Step 11 complete: A1 route verified in mock mode, A2 + S5 integrated in Next.js runtime, model migration applied. Step 12 in progress: evaluation harness built (`artifacts/prompt-eval/eval.mjs`); live API runs pending credit availability.
 
 ---
 
@@ -44,7 +44,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 |---|---|---|
 | 10 | Wire up Wikimedia image lookup via fetchEntryImage adapter (S4) | spike complete |
 | 11 | Wire up Call 1 and Call 2 API routes (A1, A2) + S5 cache | complete |
-| 12 | Prompt engineering iteration | not started |
+| 12 | Prompt engineering iteration | in progress |
 | 13 | Wire up Call 3 with request queue (A3, S3) | A3 spike complete · S3 spike complete · integration not started |
 
 **Phase 3 notes:**
