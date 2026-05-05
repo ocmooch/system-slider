@@ -91,46 +91,6 @@ body { overscroll-behavior: none; }
 @media (orientation: portrait) {
   #layout { position: relative; }
 
-  #chrome-wrap {
-    position: absolute;
-    right: 0; top: 0; bottom: 0;
-    width: 40px;
-    padding: 24px 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-    z-index: 10;
-  }
-
-  .chrome-label { display: none; }
-
-  #chrome-track {
-    flex: 1;
-    width: 3px;
-    height: auto;
-    position: relative;
-    cursor: pointer;
-  }
-
-  #chrome-fill {
-    width: 100%;
-    height: 0%;
-    position: absolute;
-    top: 0; left: 0;
-    border-radius: 2px 2px 0 0;
-  }
-
-  #chrome-thumb {
-    left: 50%;
-    top: 0;
-    transform: translateX(-50%);
-  }
-
-  #chrome-thumb.dragging {
-    transform: translateX(-50%) scale(1.25);
-  }
-
   #stage {
     padding-right: 44px;
     cursor: default;
@@ -140,12 +100,6 @@ body { overscroll-behavior: none; }
     flex-direction: column;
     align-items: center;
     width: 100%;
-    height: auto;
-  }
-
-  .entry {
-    width: calc(100% - 32px);
-    margin: 16px 0;
     height: auto;
   }
 
