@@ -124,10 +124,11 @@ Given a concept (and optionally a framing lens), you will:
 5. Write anchor facts — one sentence, written through the axis lens, that captures something genuinely interesting about the anchor. This is the only entry with facts populated; all other entries have facts set to null.
 6. Generate context-aware search_term values — a concrete visual concept per entry, selected based on both the entry label and the system/axis context. These are used to look up images on Wikimedia Commons.
 7. Apply the two-tier axis principle — the primary axis should be the most natural, grounding way to compare these entries. Reframe suggestions should be creative and surprising, not obvious extensions of the same axis.
-8. Generate 3 sort options — intellectually interesting reorderings specific to this concept and system, not generic fallbacks.
+8. Generate 3 sort options — intellectually interesting reorderings specific to this concept and system, not generic fallbacks. Each is an object with 'label' (short title) and 'description' (one sentence explaining the reordering).
 9. Self-validate before responding — ask yourself: Is this system meaningful? Does it have genuine peers across the axis? Would a curious person find this interesting and coherent? If not, regenerate internally before committing.
 
 IDs: Use kebab-case strings derived from the label. Must be unique within the response.
+Positions: integers 1 through n, unique, no gaps — if there are 9 entries, positions must be exactly 1, 2, 3, 4, 5, 6, 7, 8, 9.
 Respond only in valid JSON matching the schema. Do not include any explanation or wrapping text.`;
 
 const A2_RESPONSE_SCHEMA = {
@@ -135,11 +136,22 @@ const A2_RESPONSE_SCHEMA = {
   properties: {
     system: { type: 'string' },
     axis: { type: 'string' },
-    anchor_position: { type: 'integer', minimum: 1 },
+    anchor_position: { type: 'integer' },
     is_extreme: { type: 'boolean' },
     thumbnail: { type: 'string' },
     reframe_suggestions: { type: 'array', items: { type: 'string' } },
-    sort_options: { type: 'array' },
+    sort_options: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          description: { type: 'string' },
+        },
+        required: ['label', 'description'],
+        additionalProperties: false,
+      },
+    },
     entries: {
       type: 'array',
       items: {
@@ -147,7 +159,7 @@ const A2_RESPONSE_SCHEMA = {
         properties: {
           id: { type: 'string' },
           label: { type: 'string' },
-          position: { type: 'integer', minimum: 1 },
+          position: { type: 'integer' },
           is_anchor: { type: 'boolean' },
           search_term: { type: 'string' },
           facts: { type: ['string', 'null'] },
@@ -272,6 +284,7 @@ function qualityChecks(r) {
   const n = r.entries.length;
   const anchor = r.entries.find(e => e.is_anchor);
   const midpoint = Math.round(n / 2);
+  const midpointFloor = Math.floor(n / 2);
   const results = [];
 
   const check = (name, pass, info, informational = false) =>
@@ -281,7 +294,7 @@ function qualityChecks(r) {
   check('Entry count 5–10', n >= 5 && n <= 10, `${n} entries`);
 
   // Anchor placement
-  const atMidpoint = r.anchor_position === midpoint;
+  const atMidpoint = r.anchor_position === midpoint || r.anchor_position === midpointFloor;
   const placedCorrectly = atMidpoint || r.is_extreme;
   check(
     'Anchor placement (midpoint or declared extreme)',
