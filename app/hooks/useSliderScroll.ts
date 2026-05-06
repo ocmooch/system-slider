@@ -1,0 +1,284 @@
+'use client'
+
+import { useRef, useState, useCallback, useEffect } from 'react'
+import {
+  DRAG_FRICTION, SNAP_LERP, VELOCITY_CAP, DRAG_THRESHOLD,
+  ENTRY_STRIDE, ENTRY_STRIDE_PORTRAIT,
+} from '@/app/constants'
+
+type Mode = 'idle' | 'momentum' | 'lerp'
+
+interface Options {
+  entryCount: number
+  initialIndex?: number
+  portrait?: boolean
+  onSnap?: (index: number) => void
+  onActiveTap?: () => void
+}
+
+export interface SliderScrollResult {
+  snappedIndex: number
+  trackRef: React.RefObject<HTMLDivElement | null>
+  chromeThumbRef: React.RefObject<HTMLDivElement | null>
+  chromeTrackRef: React.RefObject<HTMLDivElement | null>
+  stageRef: React.RefObject<HTMLDivElement | null>
+  stageHandlers: Pick<
+    React.HTMLAttributes<HTMLDivElement>,
+    'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onWheel'
+  >
+  onThumbPointerDown: (e: React.PointerEvent) => void
+  snapTo: (index: number) => void
+}
+
+export function useSliderScroll({
+  entryCount,
+  initialIndex = 0,
+  portrait = false,
+  onSnap,
+  onActiveTap,
+}: Options): SliderScrollResult {
+  const stride = portrait ? ENTRY_STRIDE_PORTRAIT : ENTRY_STRIDE
+
+  // All scroll state in refs — no re-renders per frame
+  const position = useRef(0)
+  const velocity = useRef(0)
+  const mode = useRef<Mode>('idle')
+  const targetIndex = useRef(0)
+  const rafId = useRef<number | null>(null)
+
+  // Drag state
+  const isDragging = useRef(false)
+  const hasDragged = useRef(false)
+  const dragStartAxis = useRef(0)
+  const dragStartPos = useRef(0)
+  const lastAxis = useRef(0)
+
+  // Chrome drag state
+  const isChromeDragging = useRef(false)
+  const chromeDragStartX = useRef(0)
+  const chromeDragStartPos = useRef(0)
+
+  // DOM refs
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const chromeThumbRef = useRef<HTMLDivElement | null>(null)
+  const chromeTrackRef = useRef<HTMLDivElement | null>(null)
+
+  // Only snapped index goes into React state (triggers re-renders)
+  const [snappedIndex, setSnappedIndex] = useState(0)
+  const snappedIndexRef = useRef(0)
+
+  const maxPosition = useCallback(() => Math.max(0, (entryCount - 1) * stride), [entryCount, stride])
+
+  const writeTransform = useCallback(() => {
+    if (trackRef.current) {
+      const axis = portrait ? 'Y' : 'X'
+      trackRef.current.style.transform = `translate${axis}(${-position.current}px)`
+    }
+    if (chromeThumbRef.current && chromeTrackRef.current) {
+      const max = maxPosition()
+      const ratio = max > 0 ? position.current / max : 0
+      const trackW = chromeTrackRef.current.offsetWidth
+      const thumbW = chromeThumbRef.current.offsetWidth
+      chromeThumbRef.current.style.left = `${ratio * (trackW - thumbW)}px`
+    }
+  }, [portrait, maxPosition])
+
+  const startRAF = useCallback(() => {
+    if (rafId.current !== null) return
+    function tick() {
+      if (mode.current === 'momentum') {
+        velocity.current *= DRAG_FRICTION
+        position.current += velocity.current
+        position.current = Math.max(0, Math.min(position.current, maxPosition()))
+
+        if (Math.abs(velocity.current) < 0.5) {
+          targetIndex.current = Math.round(position.current / stride)
+          targetIndex.current = Math.max(0, Math.min(targetIndex.current, entryCount - 1))
+          mode.current = 'lerp'
+        }
+      } else if (mode.current === 'lerp') {
+        const target = targetIndex.current * stride
+        const delta = target - position.current
+        position.current += delta * SNAP_LERP
+
+        if (Math.abs(delta) < 0.5) {
+          position.current = target
+          const snapped = targetIndex.current
+          mode.current = 'idle'
+          if (snappedIndexRef.current !== snapped) {
+            snappedIndexRef.current = snapped
+            setSnappedIndex(snapped)
+            onSnap?.(snapped)
+          }
+        }
+      }
+
+      writeTransform()
+
+      if (mode.current !== 'idle') {
+        rafId.current = requestAnimationFrame(tick)
+      } else {
+        rafId.current = null
+      }
+    }
+    rafId.current = requestAnimationFrame(tick)
+  }, [stride, entryCount, maxPosition, writeTransform, onSnap])
+
+  const snapTo = useCallback((index: number) => {
+    targetIndex.current = Math.max(0, Math.min(index, entryCount - 1))
+    mode.current = 'lerp'
+    startRAF()
+  }, [entryCount, startRAF])
+
+  // Cleanup RAF on unmount
+  useEffect(() => () => { if (rafId.current !== null) cancelAnimationFrame(rafId.current) }, [])
+
+  // When entryCount changes (new spectrum loaded), reset position to initialIndex
+  const initialIndexRef = useRef(initialIndex)
+  useEffect(() => {
+    if (entryCount === 0) return
+    const start = initialIndexRef.current
+    const clamped = Math.max(0, Math.min(start, entryCount - 1))
+    position.current = clamped * stride
+    targetIndex.current = clamped
+    snappedIndexRef.current = clamped
+    setSnappedIndex(clamped)
+    writeTransform()
+  }, [entryCount, stride, writeTransform])
+
+  // ── Stage pointer handlers ────────────────────────────────────────────────
+
+  const axis = (e: React.PointerEvent | React.WheelEvent) =>
+    portrait ? (e as React.PointerEvent).clientY : (e as React.PointerEvent).clientX
+
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if (isChromeDragging.current) return
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    isDragging.current = true
+    hasDragged.current = false
+    dragStartAxis.current = portrait ? e.clientY : e.clientX
+    dragStartPos.current = position.current
+    lastAxis.current = dragStartAxis.current
+    velocity.current = 0
+    // Cancel any in-progress animation
+    if (rafId.current !== null) {
+      cancelAnimationFrame(rafId.current)
+      rafId.current = null
+    }
+    mode.current = 'idle'
+  }, [portrait])
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    if (!isDragging.current) return
+    const currentAxis = portrait ? e.clientY : e.clientX
+    const delta = currentAxis - dragStartAxis.current
+
+    if (!hasDragged.current && Math.abs(delta) >= DRAG_THRESHOLD) {
+      hasDragged.current = true
+    }
+    if (!hasDragged.current) return
+
+    velocity.current = currentAxis - lastAxis.current
+    lastAxis.current = currentAxis
+    velocity.current = Math.max(-VELOCITY_CAP, Math.min(VELOCITY_CAP, velocity.current))
+    position.current = Math.max(0, Math.min(dragStartPos.current - delta, maxPosition()))
+    writeTransform()
+  }, [portrait, maxPosition, writeTransform])
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    if (!isDragging.current) return
+    isDragging.current = false
+
+    if (!hasDragged.current) {
+      // Tap — identify which entry was tapped
+      if (stageRef.current) {
+        const stageRect = stageRef.current.getBoundingClientRect()
+        const tapAxis = portrait ? e.clientY : e.clientX
+        const stageAxisStart = portrait ? stageRect.top : stageRect.left
+        const stageAxisSize = portrait ? stageRect.height : stageRect.width
+        const tapOffset = tapAxis - stageAxisStart - stageAxisSize / 2 + position.current
+        const tappedIndex = Math.max(0, Math.min(Math.round(tapOffset / stride), entryCount - 1))
+
+        if (tappedIndex === snappedIndexRef.current) {
+          onActiveTap?.()
+        } else {
+          snapTo(tappedIndex)
+        }
+      }
+      return
+    }
+
+    // Launch momentum
+    mode.current = 'momentum'
+    startRAF()
+  }, [portrait, stride, entryCount, snapTo, startRAF, onActiveTap])
+
+  const onPointerCancel = useCallback((e: React.PointerEvent) => {
+    if (!isDragging.current) return
+    isDragging.current = false
+    mode.current = 'momentum'
+    startRAF()
+  }, [startRAF])
+
+  const onWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault()
+    const delta = portrait ? e.deltaY : e.deltaX || e.deltaY
+    const direction = delta > 0 ? 1 : -1
+    const next = Math.max(0, Math.min(targetIndex.current + direction, entryCount - 1))
+    targetIndex.current = next
+    mode.current = 'lerp'
+    startRAF()
+  }, [portrait, entryCount, startRAF])
+
+  // ── Chrome thumb handlers ─────────────────────────────────────────────────
+
+  const onThumbPointerDown = useCallback((e: React.PointerEvent) => {
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    isChromeDragging.current = true
+    chromeDragStartX.current = e.clientX
+    chromeDragStartPos.current = position.current
+    if (rafId.current !== null) {
+      cancelAnimationFrame(rafId.current)
+      rafId.current = null
+    }
+    mode.current = 'idle'
+
+    const onMove = (ev: PointerEvent) => {
+      if (!isChromeDragging.current) return
+      if (!chromeTrackRef.current || !chromeThumbRef.current) return
+      const trackW = chromeTrackRef.current.offsetWidth
+      const thumbW = chromeThumbRef.current.offsetWidth
+      const usable = trackW - thumbW
+      if (usable <= 0) return
+      const dx = ev.clientX - chromeDragStartX.current
+      const newRatio = Math.max(0, Math.min(1, chromeDragStartPos.current / maxPosition() + dx / usable))
+      position.current = newRatio * maxPosition()
+      targetIndex.current = Math.round(position.current / stride)
+      targetIndex.current = Math.max(0, Math.min(targetIndex.current, entryCount - 1))
+      writeTransform()
+    }
+
+    const onUp = () => {
+      isChromeDragging.current = false
+      mode.current = 'lerp'
+      startRAF()
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+  }, [stride, entryCount, maxPosition, writeTransform, startRAF])
+
+  return {
+    snappedIndex,
+    trackRef,
+    chromeThumbRef,
+    chromeTrackRef,
+    stageRef,
+    stageHandlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onWheel },
+    onThumbPointerDown,
+    snapTo,
+  }
+}

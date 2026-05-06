@@ -1,0 +1,31 @@
+// Scroll feel — confirmed MDS feel values
+export const DRAG_FRICTION = 0.94
+export const WHEEL_FRICTION = 0.86
+export const SNAP_LERP = 0.07
+export const CHROME_LERP = 0.12
+export const VELOCITY_CAP = 60
+export const DRAG_THRESHOLD = 8
+
+// Entry rendering — confirmed MDS feel values
+export const ENTRY_WIDTH = 260
+export const ENTRY_STRIDE = 324
+export const ENTRY_STRIDE_PORTRAIT = 240
+export const SCALE_FALLOFF = 0.48
+export const OPACITY_FALLOFF = 0.60
+export const IMAGE_SCALE_WHEN_FACTS = 0.65
+export const FACTS_TRANSITION_DURATION = 300
+
+// Menu transitions — confirmed U5 feel values
+export const MENU_OPEN_DURATION = 200
+export const DRAWER_SLIDE_DURATION = 150
+export const MENU_BACKDROP_OPACITY = 0.75
+
+// Data limits
+export const PRELOAD_WINDOW = 3
+export const FACTS_DEBOUNCE_MS = 500
+export const FACTS_BATCH_SIZE = 3
+export const MAX_FRAMING_HISTORY = 5
+export const ENTRY_COUNT = 20
+
+// Feature flags
+export const ENABLE_STAR_FIELD = false
