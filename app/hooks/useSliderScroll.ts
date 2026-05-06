@@ -2,7 +2,8 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react'
 import {
-  DRAG_FRICTION, SNAP_LERP, VELOCITY_CAP, DRAG_THRESHOLD,
+  DRAG_FRICTION, SNAP_LERP, CHROME_LERP, VELOCITY_CAP, DRAG_THRESHOLD,
+  SCALE_FALLOFF, OPACITY_FALLOFF,
   ENTRY_STRIDE, ENTRY_STRIDE_PORTRAIT,
 } from '@/app/constants'
 
@@ -27,6 +28,7 @@ export interface SliderScrollResult {
     'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onWheel'
   >
   onThumbPointerDown: (e: React.PointerEvent) => void
+  onTrackPointerDown: (e: React.PointerEvent) => void
   snapTo: (index: number) => void
 }
 
@@ -57,6 +59,10 @@ export function useSliderScroll({
   const isChromeDragging = useRef(false)
   const chromeDragStartX = useRef(0)
   const chromeDragStartPos = useRef(0)
+  const chromePosRef = useRef(0)
+
+  // Pointer timing for time-normalized velocity
+  const lastPointerTime = useRef(0)
 
   // DOM refs
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -74,15 +80,26 @@ export function useSliderScroll({
     if (trackRef.current) {
       const axis = portrait ? 'Y' : 'X'
       trackRef.current.style.transform = `translate${axis}(${-position.current}px)`
+
+      // Write scale/opacity every frame from fractional position (matches spike render loop)
+      const fractionalIndex = position.current / stride
+      const children = trackRef.current.children
+      for (let i = 0; i < children.length; i++) {
+        const el = children[i] as HTMLElement
+        const dist = Math.abs(fractionalIndex - i)
+        el.style.transform = `scale(${Math.max(0.4, 1 - dist * SCALE_FALLOFF).toFixed(4)})`
+        el.style.opacity = Math.max(0.2, 1 - dist * OPACITY_FALLOFF).toFixed(4)
+      }
     }
     if (chromeThumbRef.current && chromeTrackRef.current) {
       const max = maxPosition()
-      const ratio = max > 0 ? position.current / max : 0
+      const targetRatio = max > 0 ? position.current / max : 0
+      chromePosRef.current += (targetRatio - chromePosRef.current) * CHROME_LERP
       const trackW = chromeTrackRef.current.offsetWidth
       const thumbW = chromeThumbRef.current.offsetWidth
-      chromeThumbRef.current.style.left = `${ratio * (trackW - thumbW)}px`
+      chromeThumbRef.current.style.left = `${chromePosRef.current * (trackW - thumbW)}px`
     }
-  }, [portrait, maxPosition])
+  }, [portrait, maxPosition, stride])
 
   const startRAF = useCallback(() => {
     if (rafId.current !== null) return
@@ -143,6 +160,7 @@ export function useSliderScroll({
     position.current = clamped * stride
     targetIndex.current = clamped
     snappedIndexRef.current = clamped
+    chromePosRef.current = entryCount > 1 ? clamped / (entryCount - 1) : 0
     setSnappedIndex(clamped)
     writeTransform()
   }, [entryCount, stride, writeTransform])
@@ -160,6 +178,7 @@ export function useSliderScroll({
     dragStartAxis.current = portrait ? e.clientY : e.clientX
     dragStartPos.current = position.current
     lastAxis.current = dragStartAxis.current
+    lastPointerTime.current = e.timeStamp
     velocity.current = 0
     // Cancel any in-progress animation
     if (rafId.current !== null) {
@@ -176,12 +195,17 @@ export function useSliderScroll({
 
     if (!hasDragged.current && Math.abs(delta) >= DRAG_THRESHOLD) {
       hasDragged.current = true
+      // Absorb threshold offset: adjust dragStartPos so position snaps to pointer immediately
+      dragStartPos.current = position.current + delta
     }
     if (!hasDragged.current) return
 
-    velocity.current = currentAxis - lastAxis.current
+    // Time-normalized velocity, sign inverted to match position direction
+    const dt = e.timeStamp - lastPointerTime.current
+    if (dt > 0) velocity.current = -(currentAxis - lastAxis.current) / dt * 16
     lastAxis.current = currentAxis
-    velocity.current = Math.max(-VELOCITY_CAP, Math.min(VELOCITY_CAP, velocity.current))
+    lastPointerTime.current = e.timeStamp
+
     position.current = Math.max(0, Math.min(dragStartPos.current - delta, maxPosition()))
     writeTransform()
   }, [portrait, maxPosition, writeTransform])
@@ -209,8 +233,14 @@ export function useSliderScroll({
       return
     }
 
-    // Launch momentum
-    mode.current = 'momentum'
+    // Clamp and threshold-gate momentum (matches spike onPointerUp behavior)
+    velocity.current = Math.max(-VELOCITY_CAP, Math.min(VELOCITY_CAP, velocity.current))
+    if (Math.abs(velocity.current) > 1) {
+      mode.current = 'momentum'
+    } else {
+      velocity.current = 0
+      mode.current = 'lerp'
+    }
     startRAF()
   }, [portrait, stride, entryCount, snapTo, startRAF, onActiveTap])
 
@@ -230,6 +260,19 @@ export function useSliderScroll({
     mode.current = 'lerp'
     startRAF()
   }, [portrait, entryCount, startRAF])
+
+  // ── Chrome track tap-to-navigate ─────────────────────────────────────────
+
+  const onTrackPointerDown = useCallback((e: React.PointerEvent) => {
+    if (e.target === chromeThumbRef.current) return   // thumb handles its own events
+    if (!chromeTrackRef.current || !chromeThumbRef.current) return
+    const rect = chromeTrackRef.current.getBoundingClientRect()
+    const thumbW = chromeThumbRef.current.offsetWidth
+    const usable = rect.width - thumbW
+    if (usable <= 0) return
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - thumbW / 2) / usable))
+    snapTo(Math.round(ratio * (entryCount - 1)))
+  }, [entryCount, snapTo])
 
   // ── Chrome thumb handlers ─────────────────────────────────────────────────
 
@@ -279,6 +322,7 @@ export function useSliderScroll({
     stageRef,
     stageHandlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onWheel },
     onThumbPointerDown,
+    onTrackPointerDown,
     snapTo,
   }
 }

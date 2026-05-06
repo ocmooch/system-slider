@@ -34,6 +34,7 @@ export default function SliderView() {
     stageRef,
     stageHandlers,
     onThumbPointerDown,
+    onTrackPointerDown,
     snapTo,
   } = useSliderScroll({
     entryCount: entries.length,
@@ -147,6 +148,7 @@ export default function SliderView() {
         thumbRef={chromeThumbRef}
         trackRef={chromeTrackRef}
         onThumbPointerDown={onThumbPointerDown}
+        onTrackPointerDown={onTrackPointerDown}
       />
 
       {/* Anchor menu */}

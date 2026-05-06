@@ -26,7 +26,6 @@ export default function EntryCard({ entry, distanceFromCenter, isActive, factsVi
         flexShrink: 0,
         transform: `scale(${scale})`,
         opacity,
-        transition: 'transform 0.15s ease, opacity 0.15s ease',
       }}
     >
       <div style={{
