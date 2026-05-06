@@ -153,6 +153,7 @@ export function useSliderScroll({
 
   // When entryCount changes (new spectrum loaded), reset position to initialIndex
   const initialIndexRef = useRef(initialIndex)
+  initialIndexRef.current = initialIndex
   useEffect(() => {
     if (entryCount === 0) return
     const start = initialIndexRef.current

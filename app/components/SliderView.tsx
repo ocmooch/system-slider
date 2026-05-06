@@ -44,7 +44,7 @@ export default function SliderView() {
     onActiveTap: () => dispatch({ type: 'SET_FACTS_VISIBLE', visible: !ui.factsVisible }),
   })
 
-  useImageLoader({ snappedIndex, entries, dispatch })
+  useImageLoader({ snappedIndex, entries, system: spectrum.system, dispatch })
   useFactsQueue({
     snappedIndex,
     entries,

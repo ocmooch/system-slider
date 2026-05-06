@@ -8,20 +8,31 @@ import type { AppEntry, Action } from '@/app/state/types'
 interface Options {
   snappedIndex: number
   entries: AppEntry[]
+  system: string
   dispatch: Dispatch<Action>
 }
 
-export function useImageLoader({ snappedIndex, entries, dispatch }: Options) {
+export function useImageLoader({ snappedIndex, entries, system, dispatch }: Options) {
+  const entriesRef = useRef(entries)
+  entriesRef.current = entries
+
   const inFlight = useRef<Set<string>>(new Set())
 
+  const prevSystem = useRef(system)
+  if (system !== prevSystem.current) {
+    inFlight.current.clear()
+    prevSystem.current = system
+  }
+
   useEffect(() => {
-    if (entries.length === 0) return
+    const currentEntries = entriesRef.current
+    if (currentEntries.length === 0) return
 
     const start = Math.max(0, snappedIndex - PRELOAD_WINDOW)
-    const end = Math.min(entries.length - 1, snappedIndex + PRELOAD_WINDOW)
+    const end = Math.min(currentEntries.length - 1, snappedIndex + PRELOAD_WINDOW)
 
     for (let i = start; i <= end; i++) {
-      const entry = entries[i]
+      const entry = currentEntries[i]
       if (!entry) continue
       if (entry.imageState !== 'idle') continue
       if (inFlight.current.has(entry.id)) continue
@@ -39,5 +50,6 @@ export function useImageLoader({ snappedIndex, entries, dispatch }: Options) {
         inFlight.current.delete(entry.id)
       })
     }
-  }, [snappedIndex, entries, dispatch])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snappedIndex, system, dispatch])
 }
