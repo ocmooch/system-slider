@@ -27,7 +27,7 @@ const RESPONSE_SCHEMA = {
   properties: {
     system: { type: 'string' },
     axis: { type: 'string' },
-    anchor_position: { type: 'integer', minimum: 1 },
+    anchor_position: { type: 'integer' },
     is_extreme: { type: 'boolean' },
     thumbnail: { type: 'string' },
     reframe_suggestions: { type: 'array', items: { type: 'string' } },
@@ -39,7 +39,7 @@ const RESPONSE_SCHEMA = {
         properties: {
           id: { type: 'string' },
           label: { type: 'string' },
-          position: { type: 'integer', minimum: 1 },
+          position: { type: 'integer' },
           is_anchor: { type: 'boolean' },
           search_term: { type: 'string' },
           facts: { type: ['string', 'null'] },

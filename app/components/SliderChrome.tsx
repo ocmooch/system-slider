@@ -6,9 +6,10 @@ interface Props {
   thumbRef: React.RefObject<HTMLDivElement | null>
   trackRef: React.RefObject<HTMLDivElement | null>
   onThumbPointerDown: (e: React.PointerEvent) => void
+  onTrackPointerDown: (e: React.PointerEvent) => void
 }
 
-export default function SliderChrome({ thumbRef, trackRef, onThumbPointerDown }: Props) {
+export default function SliderChrome({ thumbRef, trackRef, onThumbPointerDown, onTrackPointerDown }: Props) {
   return (
     <div style={{
       position: 'fixed',
@@ -22,11 +23,14 @@ export default function SliderChrome({ thumbRef, trackRef, onThumbPointerDown }:
       {/* Track */}
       <div
         ref={trackRef}
+        onPointerDown={onTrackPointerDown}
         style={{
           position: 'relative',
           height: 3,
           background: 'var(--chrome-track)',
           borderRadius: 2,
+          cursor: 'pointer',
+          touchAction: 'none',
         }}
       >
         {/* Thumb */}

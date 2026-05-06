@@ -34,6 +34,7 @@ export default function SliderView() {
     stageRef,
     stageHandlers,
     onThumbPointerDown,
+    onTrackPointerDown,
     snapTo,
   } = useSliderScroll({
     entryCount: entries.length,
@@ -43,7 +44,7 @@ export default function SliderView() {
     onActiveTap: () => dispatch({ type: 'SET_FACTS_VISIBLE', visible: !ui.factsVisible }),
   })
 
-  useImageLoader({ snappedIndex, entries, dispatch })
+  useImageLoader({ snappedIndex, entries, system: spectrum.system, dispatch })
   useFactsQueue({
     snappedIndex,
     entries,
@@ -147,6 +148,7 @@ export default function SliderView() {
         thumbRef={chromeThumbRef}
         trackRef={chromeTrackRef}
         onThumbPointerDown={onThumbPointerDown}
+        onTrackPointerDown={onTrackPointerDown}
       />
 
       {/* Anchor menu */}

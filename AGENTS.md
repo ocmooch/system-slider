@@ -4,46 +4,60 @@
 
 ## Project
 
-`system-slider` is a UI prototyping project for a horizontally-scrolling, snapping entry slider. Work proceeds through **spike artifacts** — multi-file HTML/CSS/JS components assembled from shared scaffold references and evaluated for feel/interaction quality before values are locked in.
+`system-slider` is a horizontally-scrolling, snapping entry slider built with Next.js 15. Development proceeded through **spike artifacts** (exploratory HTML/CSS/JS prototypes) before full app implementation. The app is now feature-complete for the MVP (U1–U5, S1–S5, A1–A3 all built). Currently in **Phase 4 — polish**: U6 star field canvas, mobile testing pass, performance audit, demo polish.
 
 ## Stack
 
-- **Artifacts** — `artifacts/{spike-id}/` (index.html, spike.css, spike.js); shared scaffold in `artifacts/shared/`; served via `npm run dev` at `http://localhost:3001/artifacts/{spike-id}/`
-- **Styles** — CSS custom properties; design tokens in `artifacts/shared/base.css`; spike-specific overrides in `spike.css`
-- **Logic** — vanilla JS; globals-based (no ES modules)
-- **Generation** — Claude Code CLI using artifact-standards skill as canonical scaffold reference
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router), TypeScript |
+| State | `useReducer` + `useContext` via `useAppState` hook |
+| Styling | Tailwind CSS |
+| AI | `@anthropic-ai/sdk` via adapter functions in `lib/` |
+| Images | Wikimedia Commons via `fetchEntryImage` adapter |
+| Hosting | Vercel |
 
 ## Repo structure
 
 ```
+app/
+  api/                               — /validate (A1), /spectrum (A2), /facts (A3)
+  components/                        — InputFlow (U4), SliderView, EntryCard (U3), SliderChrome (U2), AnchorMenu (U5)
+  hooks/                             — useSliderScroll (U1), useImageLoader, useFactsQueue (S3)
+  state/                             — AppStateProvider, reducer, types
+  constants.ts                       — Named constants
+  page.tsx                           — Root page (InputFlow | SliderView toggle)
+lib/
+  spectrum/                          — generate.ts, cache.ts, types.ts (A2 / S5)
+  facts/                             — generate.ts, types.ts (A3)
+  validate/                          — validate.ts, types.ts (A1)
+  images/                            — fetchEntryImage.ts (S4)
 artifacts/
-  shared/                          — base.css, components.css, tuning-panel.css/.js, fixture.js
-  {spike-id}/                      — index.html, spike.css, spike.js
-.claude/skills/artifact-standards/ — scaffold documentation and feel-values table
-docs/adr/                          — Architecture Decision Records
-docs/decisions/                    — session-level implementation calls log
-docs/architecture.md               — adapter pattern, design vision, state, scroll, constants, adapter contracts (read on demand)
-docs/architecture/api.md           — API calls, JSON schema, image sourcing, loading strategy (consult during A and S3/S4 sessions)
-docs/_progress.md                  — living component tracking (statuses, session notes, provisional adapter contracts)
-docs/roadmap.md                    — phase-by-phase development sequence and current position
+  shared/                            — base.css, components.css, tuning-panel.css/.js, fixture.js
+  {spike-id}/                        — index.html, spike.css, spike.js (reference / re-entry)
+.claude/skills/artifact-standards/   — Scaffold documentation and feel-values table
+docs/adr/                            — Architecture Decision Records
+docs/decisions/                      — Session-level implementation calls log
+docs/architecture.md                 — Adapter pattern, design vision, state, scroll, constants, adapter contracts
+docs/architecture/api.md             — API design, JSON schema, image sourcing, loading strategy
+docs/_progress.md                    — Living component tracking (statuses, session notes, provisional contracts)
+docs/roadmap.md                      — Phase-by-phase development sequence and current position
 ```
-
-Application source not yet scaffolded; codebase contains only spike artifacts and shared scaffold.
 
 ## Architecture reference
 
 `docs/architecture.md` covers: design vision, adapter pattern and interfaces, state management, scroll implementation, configuration constants, and adapter contract lifecycle.
 
-**Read when:** adapter boundary work (`useSliderScroll`, `useAppState`, `fetchEntryImage`, cache interface); contract design or promotion; A-series or S-series component implementation; introducing a new numeric constant; design vision questions.
+**Read when:** adapter boundary work (`useSliderScroll`, `useAppState`, `fetchEntryImage`, cache interface); contract design or promotion; design vision questions; introducing a new named constant.
 
 **Skip for:** spike artifact generation, CSS/JS edits, documentation updates, git operations.
-
-Access: `Read docs/architecture.md` or `#docs/architecture.md` for a single-turn reference.
 
 ## Commands
 
 ```bash
-npm run dev    # start dev server at http://localhost:3001
+npm run dev            # Next.js app at http://localhost:3000
+npm run dev:artifacts  # Spike artifact server at http://localhost:3001/{spike-id}/
+npm run build          # Production build
 ```
 
 ## Skill: artifact-standards
@@ -60,19 +74,10 @@ Auto-invoked when generating any spike artifact. Canonical scaffold reference:
 
 **Always consult `feel-values.md` before generating an artifact.** New spikes append confirmed feel values at spike close.
 
-## Hardcoded example responses
-
-UI is built against hardcoded JSON before prompt engineering — decouples UI from API reliability. Three examples in `docs/.support-ref/.archive/.migration/example-responses.json`:
-
-- `"Bicycle"` — mechanical complexity axis; mid-placement
-- `"Observable Universe"` — physical size axis; `is_extreme: true` case
-- `"Democracy"` — non-physical axis
-
-**Strip `_label`** (dev-only key) before any component consumes this data.
-
 ## Conventions
 
 - **ADRs** — `docs/adr/NNN-short-title.md` (zero-padded). MADR-lite: title, `Date`, `Status`, then `## Context`, `## Decision`, `## Consequences`.
 - **Spike artifacts** — generated files; stale when feel values change. Regenerate from current `feel-values.md`.
 - **PRs** — remind the user to validate before opening: `/skill-eval` for skill changes; browser verification for artifact changes.
 - **AI-assisted commits** — trailers required per `~/.claude/CLAUDE.md`.
+- **Example response data** — strip `_label` (dev-only key) before any component consumes data from `docs/.support-ref/.archive/.migration/example-responses.json`.
