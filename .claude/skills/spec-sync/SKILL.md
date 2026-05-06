@@ -87,7 +87,7 @@ Draft exact replacement content for each affected section. Preserve the section 
 
 Key behavior bullets.
 
-**See also:** `path` [offset=1, limit=N] | `path2` [offset=1, limit=N]
+**See also:** `path` | `path2` | `path3` [offset=N, limit=M]
 ```
 
 Never restructure — only update content within the existing format. No new headers, no reordering.
@@ -96,10 +96,10 @@ Never restructure — only update content within the existing format. No new hea
 
 For every file that was added, renamed, removed, or changed (line count change):
 
-- **Added:** run `wc -l <new-file>` → add to relevant section's See also as `` `path` [offset=1, limit=N] ``
-- **Renamed:** grep spec.md for old path → update all occurrences; run `wc -l <new-path>` for new limit
-- **Removed:** remove all See also occurrences of that path
-- **Line count changed:** run `wc -l <file>` → update limit value in all See also lines that reference it
+- **Added:** bare `` `path` `` in the relevant See also — no annotation for full-file reads. Use `[offset=N, limit=M]` (offset ≥ 1, both required) only when the target section is materially less than the full file; the criterion is ratio, not absolute file size.
+- **Renamed:** grep spec.md for old path → update all occurrences with the new path; preserve any existing `[offset=N, limit=M]` annotation if the window is still valid, or recalculate if the section moved.
+- **Removed:** remove all See also occurrences of that path.
+- **Line count changed:** no action needed for bare-path references. If the file has a `[offset=N, limit=M]` annotation (windowed read), verify the window still captures the intended section; update offset/limit if the section moved.
 
 For architecture.md Design Vision (U6 reference): offset=25, limit=28 — this is a section-specific window, not the full file. If architecture.md's Design Vision section moves, re-grep to find its new offset.
 
@@ -128,8 +128,8 @@ Affected sections:
 - Section 8: [describe proposed change]
 
 See also updates:
-- ### U3: `new/file.tsx` [offset=1, limit=N] added
-- ### A2: `old/path.ts` [offset=1, limit=45] → `new/path.ts` [offset=1, limit=52]
+- ### U3: `new/file.tsx` added (bare path — full-file reference)
+- ### A2: `old/path.ts` → `new/path.ts` (bare path, rename only)
 (or "none")
 
 Proposed changes:
@@ -165,4 +165,4 @@ One of:
 - Never apply any change without explicit user approval — not even minor formatting fixes
 - If a session changed many components, one consolidated escalation covers all of them
 - When uncertain whether a change is spec-worthy, escalate — the user declines if not needed
-- See also offset/limit values must be recomputed from actual `wc -l` output, not estimated
+- See also: full-file references are bare paths — no offset or limit. Only windowed reads (limit < total file lines) use `[offset=N, limit=M]`, with offset ≥ 1 and both values always present.

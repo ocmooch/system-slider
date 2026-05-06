@@ -49,7 +49,7 @@ docs/roadmap.md                      — Phase-by-phase development sequence and
 
 @./docs/spec.md
 
-`docs/spec.md` is loaded in full above. It is the canonical reference for component interfaces, data types, API contracts, configuration constants, key invariants, and build status. Each component section (U1–U6, S1–S5, A1–A3) ends with **See also** links that include exact `[offset=N, limit=M]` values — use these directly with the `Read` tool to load external files in targeted windows without reading them in full.
+`docs/spec.md` is loaded in full above. It is the canonical reference for component interfaces, data types, API contracts, configuration constants, key invariants, and build status. Each component section (U1–U6, S1–S5, A1–A3) ends with **See also** links. Full-file references are bare paths — read with `Read` and no parameters. Windowed reads include `[offset=N, limit=M]` (both values, offset ≥ 1) — currently only `docs/architecture.md [offset=25, limit=28]`.
 
 ## Architecture reference
 

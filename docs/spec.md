@@ -1,6 +1,6 @@
 # system-slider — App Specification
 
-> Version 1.1.0 | Phase 4 — Polish (not started) | Last updated 2026-05-06
+> Version 1.1.1 | Phase 4 — Polish (not started) | Last updated 2026-05-06
 
 This document is the canonical reference for what system-slider is, how it is structured, and what state it is in. It covers interfaces, types, constants, invariants, and development status. It does not cover rationale (see `docs/adr/`), session history (see `docs/_progress.md`), working practices (see `docs/methodology.md`), or API design detail (see `docs/architecture/api.md`).
 
@@ -160,7 +160,7 @@ UIState {
 
 **Feel values (confirmed MDS):** `DRAG_FRICTION`, `WHEEL_FRICTION`, `SNAP_LERP`, `CHROME_LERP`, `VELOCITY_CAP`, `DRAG_THRESHOLD` — see Section 8
 
-**See also:** `app/hooks/useSliderScroll.ts` [offset=1, limit=329] | `docs/adr/002-animation-loop-modes.md` [offset=1, limit=17] | `docs/adr/003-scroll-position-ref.md` [offset=1, limit=17] | `docs/adr/008-chrome-position-source.md` [offset=1, limit=17] | `docs/adr/009-chrome-drag-coupled.md` [offset=1, limit=17]
+**See also:** `app/hooks/useSliderScroll.ts` | `docs/adr/002-animation-loop-modes.md` | `docs/adr/003-scroll-position-ref.md` | `docs/adr/008-chrome-position-source.md` | `docs/adr/009-chrome-drag-coupled.md`
 
 ---
 
@@ -174,7 +174,7 @@ UIState {
 
 Renders a fixed bottom chrome bar: a thin track with a draggable thumb. All interaction is passed through from `useSliderScroll`. The component owns no scroll state. Thumb position is a CSS transform applied by the animation loop, not React state.
 
-**See also:** `app/components/SliderChrome.tsx` [offset=1, limit=57] | `docs/adr/009-chrome-drag-coupled.md` [offset=1, limit=17] | `docs/adr/008-chrome-position-source.md` [offset=1, limit=17]
+**See also:** `app/components/SliderChrome.tsx` | `docs/adr/009-chrome-drag-coupled.md` | `docs/adr/008-chrome-position-source.md`
 
 ---
 
@@ -193,7 +193,7 @@ Renders a fixed bottom chrome bar: a thin track with a draggable thumb. All inte
 - When `isActive && factsVisible && entry.facts`: facts panel slides in; image scales to `IMAGE_SCALE_WHEN_FACTS` (CSS transition, `FACTS_TRANSITION_DURATION`)
 - Image area uses `transform: scale()` with `transform-origin: top center`; wrap height animates separately
 
-**See also:** `app/components/EntryCard.tsx` [offset=1, limit=152]
+**See also:** `app/components/EntryCard.tsx`
 
 ---
 
@@ -222,7 +222,7 @@ Owns the full pre-slider user interaction flow. Uses `useAppDispatch` only — n
 - `inputHint` clears on first keystroke
 - `building` state is terminal within the session; RESET is the only exit
 
-**See also:** `app/components/InputFlow.tsx` [offset=1, limit=302] | `docs/design/features.md` [offset=1, limit=80]
+**See also:** `app/components/InputFlow.tsx` | `docs/design/features.md`
 
 ---
 
@@ -246,7 +246,7 @@ Anchor thumbnail button (bottom-left) opens/closes the menu overlay. Menu has th
 - Re-frame calls `/api/spectrum` with `framing` param, then `SET_SPECTRUM`; framing added to history via `ADD_FRAMING`
 - Menu transition durations: `MENU_OPEN_DURATION`, `DRAWER_SLIDE_DURATION` — see Section 8
 
-**See also:** `app/components/AnchorMenu.tsx` [offset=1, limit=345] | `docs/design/components.md` [offset=1, limit=30]
+**See also:** `app/components/AnchorMenu.tsx` | `docs/design/components.md`
 
 ---
 
@@ -258,7 +258,7 @@ Anchor thumbnail button (bottom-left) opens/closes the menu overlay. Menu has th
 
 Vanilla canvas parallax star field. `STAR_COUNT` stars distributed across `STAR_LAYERS` depth layers. Each layer moves at a subtly different rate relative to scroll delta exposed by `useSliderScroll`. Toggled via `ENABLE_STAR_FIELD` constant. Currently `false`; implementation deferred to Phase 4 Step 14.
 
-**See also:** `docs/adr/002-animation-loop-modes.md` [offset=1, limit=17] | `docs/architecture.md` [offset=25, limit=28]
+**See also:** `docs/adr/002-animation-loop-modes.md` | `docs/architecture.md` [offset=25, limit=28]
 
 ---
 
@@ -271,7 +271,7 @@ Vanilla canvas parallax star field. `STAR_COUNT` stars distributed across `STAR_
 
 All named constants for the app. No magic numbers in component or hook logic — always import from here. See Section 8 for the full table.
 
-**See also:** `app/constants.ts` [offset=1, limit=31] | `lib/spectrum/types.ts` [offset=1, limit=27] | `lib/validate/types.ts` [offset=1, limit=19] | `lib/facts/types.ts` [offset=1, limit=28]
+**See also:** `app/constants.ts` | `lib/spectrum/types.ts` | `lib/validate/types.ts` | `lib/facts/types.ts`
 
 ---
 
@@ -288,7 +288,7 @@ All named constants for the app. No magic numbers in component or hook logic —
 - `entryStates` are per-entry fields on `AppEntry[]` (O(1) access by index, linear scan acceptable at `ENTRY_COUNT` scale)
 - `framingId` was considered for cache keying; implementation uses `framing` string directly
 
-**See also:** `app/state/types.ts` [offset=1, limit=56] | `app/state/reducer.ts` [offset=1, limit=118] | `app/state/AppStateProvider.tsx` [offset=1, limit=31] | `docs/adr/004-state-management.md` [offset=1, limit=17]
+**See also:** `app/state/types.ts` | `app/state/reducer.ts` | `app/state/AppStateProvider.tsx` | `docs/adr/004-state-management.md`
 
 ---
 
@@ -310,7 +310,7 @@ Manages debounced, batched facts loading. Observes `snappedIndex` and fires batc
 - Clears in-flight requests when `system` changes (new spectrum loaded)
 - Dispatches `SET_ENTRY_FACTS_LOADING` then `SET_ENTRY_FACTS` per entry
 
-**See also:** `app/hooks/useFactsQueue.ts` [offset=1, limit=94] | `docs/architecture/api.md` [offset=1, limit=157] | `docs/adr/006-facts-framing-aware.md` [offset=1, limit=17]
+**See also:** `app/hooks/useFactsQueue.ts` | `docs/architecture/api.md` | `docs/adr/006-facts-framing-aware.md`
 
 ---
 
@@ -336,7 +336,7 @@ Client-side Wikimedia Commons API adapter. Used by `useImageLoader` hook (`app/h
 
 **Managed by `useImageLoader`:** `app/hooks/useImageLoader.ts` — preloads `PRELOAD_WINDOW` entries before and after `snappedIndex`; idempotent; clears on system change.
 
-**See also:** `lib/images/fetchEntryImage.ts` [offset=1, limit=67] | `app/hooks/useImageLoader.ts` [offset=1, limit=55] | `docs/architecture/api.md` [offset=1, limit=157]
+**See also:** `lib/images/fetchEntryImage.ts` | `app/hooks/useImageLoader.ts` | `docs/architecture/api.md`
 
 ---
 
@@ -352,7 +352,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 - In-memory process-local cache; note: not valid on Vercel serverless across invocations — production upgrade path is Redis / Upstash
 - `unstable_cache` is the current implementation; interface is stable regardless of backing store
 
-**See also:** `lib/spectrum/cache.ts` [offset=1, limit=23] | `lib/spectrum/generate.ts` [offset=1, limit=194]
+**See also:** `lib/spectrum/cache.ts` | `lib/spectrum/generate.ts`
 
 ---
 
@@ -382,7 +382,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 
 **Mock keys:** `bicycle` (CLEAN), `bycicle` (CORRECTED → Bicycle), `mercury` (AMBIGUOUS, 4 options), `xzqwerty12345` (GIBBERISH). Unrecognized inputs default to `{ valid: true, corrected_input: input, suggestions: [] }`.
 
-**See also:** `app/api/validate/route.ts` [offset=1, limit=43] | `lib/validate/validate.ts` [offset=1, limit=86] | `lib/validate/types.ts` [offset=1, limit=19]
+**See also:** `app/api/validate/route.ts` | `lib/validate/validate.ts` | `lib/validate/types.ts`
 
 ---
 
@@ -414,7 +414,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 
 **Mock keys:** `bicycle`, `observable universe`, `democracy`.
 
-**See also:** `app/api/spectrum/route.ts` [offset=1, limit=38] | `lib/spectrum/generate.ts` [offset=1, limit=194] | `lib/spectrum/types.ts` [offset=1, limit=27] | `lib/spectrum/cache.ts` [offset=1, limit=23] | `docs/architecture/api.md` [offset=1, limit=157] | `docs/adr/005-two-tier-axis.md` [offset=1, limit=19] | `docs/adr/007-entry-count-cap.md` [offset=1, limit=17] | `docs/adr/012-prompt-injection-mitigation.md` [offset=1, limit=29]
+**See also:** `app/api/spectrum/route.ts` | `lib/spectrum/generate.ts` | `lib/spectrum/types.ts` | `lib/spectrum/cache.ts` | `docs/architecture/api.md` | `docs/adr/005-two-tier-axis.md` | `docs/adr/007-entry-count-cap.md` | `docs/adr/012-prompt-injection-mitigation.md`
 
 ---
 
@@ -442,7 +442,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 
 **Mock keys:** `kick-scooter`, `skateboard`, `unicycle` (with and without framing suffix).
 
-**See also:** `app/api/facts/route.ts` [offset=1, limit=37] | `lib/facts/generate.ts` [offset=1, limit=134] | `lib/facts/types.ts` [offset=1, limit=28] | `docs/adr/006-facts-framing-aware.md` [offset=1, limit=17] | `docs/adr/012-prompt-injection-mitigation.md` [offset=1, limit=29]
+**See also:** `app/api/facts/route.ts` | `lib/facts/generate.ts` | `lib/facts/types.ts` | `docs/adr/006-facts-framing-aware.md` | `docs/adr/012-prompt-injection-mitigation.md`
 
 ---
 
@@ -652,8 +652,10 @@ Current state only. No history, no rationale, no implementation notes. If it des
 
 spec.md is auto-loaded in full every session via CLAUDE.md — no grep or file read required to access it.
 
-Each component section ends with a **See also** line containing exact `[offset=N, limit=M]` values for every referenced external file. Use these values directly with the `Read` tool to load only the relevant lines of any external file without reading the full file.
+Each component section ends with a **See also** line. Annotation rules:
+- Full-file references: bare path only — `Read` with no parameters loads the complete file (all referenced files are < 2000 lines)
+- Windowed reads (limit < total file lines): `[offset=N, limit=M]` with both values — offset may be 1 or greater
 
-Example: U1's See also lists `app/hooks/useSliderScroll.ts [offset=1, limit=329]` → `Read('app/hooks/useSliderScroll.ts', offset=1, limit=329)` loads the complete hook in a single targeted call.
+The only annotated reference in the current spec is `docs/architecture.md [offset=25, limit=28]` (Design Vision section in U6). If a future reference targets a partial section of a large file, add both offset and limit.
 
-spec-sync regenerates offset+limit values in all See also lines whenever referenced files change.
+spec-sync keeps See also paths current; it no longer tracks line counts for full-file references.
