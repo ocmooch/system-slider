@@ -22,6 +22,7 @@ Six Claude Code custom skills in `.claude/skills/`. Each has a `SKILL.md` that d
 | `artifact-standards` | reference | Auto-invokes when generating or regenerating a spike artifact |
 | `directed-delegation` | governance | Any S or U component session by default; A sessions run outside DD |
 | `contract-lifecycle` | governance | When a component's contract status changes, or when debugging integration failures |
+| `spec-sync` | governance | After any session that modifies component-layer files (app/components/, app/hooks/, app/api/, lib/, app/state/, app/constants.ts) |
 | `skill-eval` | protocol | Manually invoked to evaluate a target skill |
 
 Skills are evaluated with `skill-eval` before merging changes. The evaluation produces a structured four-section report (trigger audit, output audit, exit condition audit) and a gaps table.
@@ -45,7 +46,7 @@ Feel-dependent spikes include a tuning panel in the artifact (collapsed by defau
 
 Three tiers, by consequence:
 
-**ADRs** (`docs/adr/`) — Architectural decisions with lasting consequences and non-obvious rationale. MADR-lite format: title, date, status, context, decision, consequences. Filed as `NNN-short-title.md` (zero-padded). 11 exist covering adapter pattern, animation loop, scroll position, state management, two-tier axis, facts framing, entry count, chrome source, chrome drag, fixture controls, framing snapshots.
+**ADRs** (`docs/adr/`) — Architectural decisions with lasting consequences and non-obvious rationale. MADR-lite format: title, date, status, context, decision, consequences. Filed as `NNN-short-title.md` (zero-padded). 12 exist covering adapter pattern, animation loop, scroll position, state management, two-tier axis, facts framing, entry count, chrome source, chrome drag, fixture controls, framing snapshots, prompt injection mitigation.
 
 **Implementation calls** (`docs/decisions/implementation-calls.md`) — Session-level non-obvious calls that don't rise to ADR threshold. Filed under component ID header at session close. Format: `- [decision]: [value or choice] — [one-line rationale]`.
 
@@ -67,6 +68,7 @@ Governed by the `contract-lifecycle` skill. Three stages:
 
 | What | Where |
 |---|---|
+| **App specification (interfaces, types, constants, status)** | **`docs/spec.md`** — auto-loaded every session via AGENTS.md |
 | Component statuses, session notes, provisional contracts | `docs/_progress.md` |
 | Verified adapter contracts | `docs/architecture.md` — Adapter Contracts section |
 | Core architecture (always in context) | `docs/architecture.md` |
