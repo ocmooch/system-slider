@@ -38,19 +38,25 @@ artifacts/
 .claude/skills/artifact-standards/   — Scaffold documentation and feel-values table
 docs/adr/                            — Architecture Decision Records
 docs/decisions/                      — Session-level implementation calls log
-docs/architecture.md                 — Adapter pattern, design vision, state, scroll, constants, adapter contracts
+docs/spec.md                         — App specification: interfaces, types, constants, status, invariants (primary reference)
+docs/architecture.md                 — Adapter doctrine, scroll principles, verified contracts, integration debugging
 docs/architecture/api.md             — API design, JSON schema, image sourcing, loading strategy
 docs/_progress.md                    — Living component tracking (statuses, session notes, provisional contracts)
 docs/roadmap.md                      — Phase-by-phase development sequence and current position
 ```
 
+## Project specification
+
+@./docs/spec.md
+
+`docs/spec.md` is loaded in full above. It is the canonical reference for component interfaces, data types, API contracts, configuration constants, key invariants, and build status. Each component section (U1–U6, S1–S5, A1–A3) ends with **See also** links. Full-file references are bare paths — read with `Read` and no parameters. Windowed reads include `[offset=N, limit=M]` (both values, offset ≥ 1) — currently only `docs/architecture.md [offset=25, limit=28]`.
+
 ## Architecture reference
 
-`docs/architecture.md` covers: design vision, adapter pattern and interfaces, state management, scroll implementation, configuration constants, and adapter contract lifecycle.
+`docs/architecture.md` covers adapter pattern doctrine, scroll implementation principles, verified adapter contracts, and integration debugging protocol.
 
-**Read when:** adapter boundary work (`useSliderScroll`, `useAppState`, `fetchEntryImage`, cache interface); contract design or promotion; design vision questions; introducing a new named constant.
-
-**Skip for:** spike artifact generation, CSS/JS edits, documentation updates, git operations.
+**Read when:** adapter boundary work; contract design or promotion; integration debugging.  
+**Skip for:** component implementation work (use `docs/spec.md` for component detail instead).
 
 ## Commands
 
