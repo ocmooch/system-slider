@@ -1,0 +1,118 @@
+import { MAX_FRAMING_HISTORY } from '@/app/constants'
+import type { AppState, Action, InputState, SpectrumState, UIState } from './types'
+
+export const initialInputState: InputState = {
+  phase: 'idle',
+  raw: '',
+  corrected: '',
+  suggestions: [],
+  error: null,
+}
+
+export const initialSpectrumState: SpectrumState = {
+  system: '',
+  axis: '',
+  anchorPosition: 1,
+  isExtreme: false,
+  framing: null,
+  reframeSuggestions: [],
+  sortOptions: [],
+}
+
+export const initialUIState: UIState = {
+  appPhase: 'input',
+  activeIndex: 0,
+  factsVisible: false,
+  menuOpen: false,
+  menuView: 'actions',
+}
+
+export const initialState: AppState = {
+  input: initialInputState,
+  spectrum: initialSpectrumState,
+  entries: [],
+  framingHistory: [],
+  ui: initialUIState,
+}
+
+export function reducer(state: AppState, action: Action): AppState {
+  switch (action.type) {
+    case 'SET_APP_PHASE':
+      return { ...state, ui: { ...state.ui, appPhase: action.phase } }
+
+    case 'SET_INPUT_STATE':
+      return { ...state, input: { ...state.input, ...action.patch } }
+
+    case 'SET_SPECTRUM':
+      return {
+        ...state,
+        spectrum: action.spectrum,
+        entries: action.entries,
+        ui: {
+          ...state.ui,
+          activeIndex: action.spectrum.anchorPosition - 1,
+          factsVisible: false,
+          menuOpen: false,
+          menuView: 'actions',
+        },
+      }
+
+    case 'SET_ACTIVE_INDEX':
+      return { ...state, ui: { ...state.ui, activeIndex: action.index } }
+
+    case 'SET_ENTRY_IMAGE':
+      return {
+        ...state,
+        entries: state.entries.map(e =>
+          e.id === action.id
+            ? { ...e, imageUrl: action.url, imageState: action.state }
+            : e
+        ),
+      }
+
+    case 'SET_ENTRY_FACTS_LOADING':
+      return {
+        ...state,
+        entries: state.entries.map(e =>
+          e.id === action.id ? { ...e, factsState: 'loading' as const } : e
+        ),
+      }
+
+    case 'SET_ENTRY_FACTS':
+      return {
+        ...state,
+        entries: state.entries.map(e =>
+          e.id === action.id
+            ? { ...e, facts: action.facts, factsState: 'loaded' as const }
+            : e
+        ),
+      }
+
+    case 'SET_FACTS_VISIBLE':
+      return { ...state, ui: { ...state.ui, factsVisible: action.visible } }
+
+    case 'SET_MENU_OPEN':
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          menuOpen: action.open,
+          menuView: action.open ? state.ui.menuView : 'actions',
+        },
+      }
+
+    case 'SET_MENU_VIEW':
+      return { ...state, ui: { ...state.ui, menuView: action.view } }
+
+    case 'ADD_FRAMING': {
+      const next = [action.framing, ...state.framingHistory].slice(0, MAX_FRAMING_HISTORY)
+      return { ...state, framingHistory: next }
+    }
+
+    case 'RESET':
+      return initialState
+
+    default:
+      return state
+  }
+}
