@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 3 complete. All steps 10–13 done. Phase 4 (polish) next.
+**Current position:** Phase 3 complete. All steps 10–13 done. Phase 4 (polish) next. Phase 5 (hosting & caching) planned.
 
 ---
 
@@ -62,3 +62,18 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | 15 | Mobile testing pass | not started |
 | 16 | Performance audit | not started |
 | 17 | Demo polish pass | not started |
+
+---
+
+**Phase 4 notes:**
+- `sort_options` shape resolved. `SortOption` type defined (`lib/spectrum/types.ts`); Zod schema, state types, reducer (`APPLY_SORT` / `CLEAR_SORT`), mock data, and AnchorMenu sort view all updated. `spectrum.activeSort` drives the active-sort indicator (axis-area display) — visual treatment to be confirmed in U5 sort-view spike. See ADR-013.
+
+---
+
+## Phase 5 — Hosting & Caching
+
+| Step | Work | Status |
+|---|---|---|
+| 18 | Rate limiting on /api/spectrum (Vercel Edge or Upstash) | not started |
+| 19 | Redis/Upstash cache swap (S5 production upgrade) | not started |
+| 20 | CACHE_MAX_SIZE review and update | not started |

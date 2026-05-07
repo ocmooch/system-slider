@@ -9,9 +9,14 @@ export const EntrySchema = z.object({
   facts: z.string().nullable(),
 })
 
+export const SortOptionSchema = z.object({
+  label: z.string(),
+  description: z.string(),
+  entry_order: z.array(z.string()),
+})
+
 // Strict schema: validates Call 2 raw API response at ingestion.
 // Invariant: only the anchor entry has facts at this stage.
-// Note: sort_options shape is TBD post-MDS; validated as opaque array.
 export const SpectrumResponseSchema = z.object({
   system: z.string(),
   axis: z.string(),
@@ -19,9 +24,10 @@ export const SpectrumResponseSchema = z.object({
   is_extreme: z.boolean(),
   thumbnail: z.string(),
   reframe_suggestions: z.array(z.string()),
-  sort_options: z.array(z.unknown()),
+  sort_options: z.array(SortOptionSchema),
   entries: z.array(EntrySchema),
 })
 
 export type Entry = z.infer<typeof EntrySchema>
+export type SortOption = z.infer<typeof SortOptionSchema>
 export type SpectrumResponse = z.infer<typeof SpectrumResponseSchema>

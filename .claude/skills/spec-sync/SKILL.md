@@ -141,7 +141,7 @@ Apply? [Yes / No]
 
 ### Step 7 — Apply or decline
 
-**If Yes:** apply all changes atomically using the Edit tool. Update version and date.
+**If Yes:** apply all changes atomically using the Edit tool. Update version and date. Output: `spec-sync: applied — spec.md updated to vX.Y.Z.`
 
 **If No:** output `spec-sync: update declined — spec.md unchanged.` Do not touch spec.md.
 
@@ -153,7 +153,7 @@ Apply? [Yes / No]
 
 One of:
 
-1. **Update applied** — spec.md reflects the code change; version bumped; date updated; See also offsets current
+1. **Update applied** — output `spec-sync: applied — spec.md updated to vX.Y.Z.`; spec.md reflects the code change; version bumped; date updated; See also offsets current
 2. **No update needed** — stated explicitly with one-line justification
 3. **Update declined** — stated explicitly; spec.md unchanged
 

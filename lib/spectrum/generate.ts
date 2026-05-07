@@ -15,7 +15,7 @@ Given a concept (and optionally a framing lens), you will:
 5. Write anchor facts — one sentence, written through the axis lens, that captures something genuinely interesting about the anchor. This is the only entry with facts populated; all other entries have facts set to null.
 6. Generate context-aware search_term values — a concrete visual concept per entry, selected based on both the entry label and the system/axis context. These are used to look up images on Wikimedia Commons.
 7. Apply the two-tier axis principle — the primary axis should be the most natural, grounding way to compare these entries. Reframe suggestions should be creative and surprising, not obvious extensions of the same axis.
-8. Generate 3 sort options — intellectually interesting reorderings specific to this concept and system, not generic fallbacks. Each is an object with 'label' (short title) and 'description' (one sentence explaining the reordering).
+8. Generate 3 sort options — intellectually interesting reorderings specific to this concept and system, not generic fallbacks. Each is an object with 'label' (short title), 'description' (one sentence explaining the reordering), and 'entry_order' (the complete ordered list of entry IDs in the desired sequence for this sort).
 9. Self-validate before responding — ask yourself: Is this system meaningful? Does it have genuine peers across the axis? Would a curious person find this interesting and coherent? If not, regenerate internally before committing.
 
 IDs: Use kebab-case strings derived from the label. Must be unique within the response.
@@ -31,7 +31,19 @@ const RESPONSE_SCHEMA = {
     is_extreme: { type: 'boolean' },
     thumbnail: { type: 'string' },
     reframe_suggestions: { type: 'array', items: { type: 'string' } },
-    sort_options: { type: 'array' },
+    sort_options: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          description: { type: 'string' },
+          entry_order: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['label', 'description', 'entry_order'],
+        additionalProperties: false,
+      },
+    },
     entries: {
       type: 'array',
       items: {
@@ -66,7 +78,23 @@ const MOCK_RESPONSES: Record<string, SpectrumResponse> = {
       'by how much effort the rider has to put in per mile traveled',
       'by how dependent they are on infrastructure to be useful',
     ],
-    sort_options: [],
+    sort_options: [
+      {
+        label: 'By historical age',
+        description: 'Orders vehicles from oldest known design to most recently developed.',
+        entry_order: ['unicycle', 'bicycle', 'kick-scooter', 'recumbent-bike', 'skateboard', 'velomobile', 'human-powered-aircraft'],
+      },
+      {
+        label: 'By top speed',
+        description: 'From slowest achievable maximum to fastest confirmed record.',
+        entry_order: ['unicycle', 'kick-scooter', 'skateboard', 'bicycle', 'human-powered-aircraft', 'recumbent-bike', 'velomobile'],
+      },
+      {
+        label: 'By barrier to entry',
+        description: 'From easiest for a complete beginner to ride to hardest without dedicated training.',
+        entry_order: ['kick-scooter', 'bicycle', 'skateboard', 'recumbent-bike', 'unicycle', 'velomobile', 'human-powered-aircraft'],
+      },
+    ],
     entries: [
       { id: 'kick-scooter', label: 'Kick Scooter', position: 1, is_anchor: false, search_term: 'kick scooter sidewalk', facts: null },
       { id: 'skateboard', label: 'Skateboard', position: 2, is_anchor: false, search_term: 'skateboard deck wheels', facts: null },
@@ -89,7 +117,23 @@ const MOCK_RESPONSES: Record<string, SpectrumResponse> = {
       "by how well we actually understand what's happening inside them",
       'by how likely they are to contain something alive',
     ],
-    sort_options: [],
+    sort_options: [
+      {
+        label: 'By time to form',
+        description: 'From structures that assemble in fractions of a second to those that took billions of years to emerge.',
+        entry_order: ['proton', 'atom', 'human-cell', 'human-body', 'mount-everest', 'earth', 'solar-system', 'observable-universe'],
+      },
+      {
+        label: 'By how well understood',
+        description: 'From structures science has most thoroughly mapped to those that remain deeply mysterious.',
+        entry_order: ['atom', 'proton', 'human-cell', 'human-body', 'earth', 'solar-system', 'mount-everest', 'observable-universe'],
+      },
+      {
+        label: 'By life-hosting potential',
+        description: 'From structures where life is essentially impossible to those where it thrives or plausibly could.',
+        entry_order: ['proton', 'atom', 'observable-universe', 'solar-system', 'mount-everest', 'earth', 'human-body', 'human-cell'],
+      },
+    ],
     entries: [
       { id: 'proton', label: 'Proton', position: 1, is_anchor: false, search_term: 'proton particle physics diagram', facts: null },
       { id: 'atom', label: 'Atom', position: 2, is_anchor: false, search_term: 'atom model illustration', facts: null },
@@ -113,7 +157,23 @@ const MOCK_RESPONSES: Record<string, SpectrumResponse> = {
       'by how easily the system can be corrupted from within',
       'by how much trust in other people the system requires to function',
     ],
-    sort_options: [],
+    sort_options: [
+      {
+        label: 'By historical age',
+        description: 'From the oldest known governance form to the most recently theorized.',
+        entry_order: ['absolute-monarchy', 'direct-democracy', 'representative-republic', 'constitutional-monarchy', 'technocracy', 'democracy', 'consensus-governance', 'sociocracy', 'liquid-democracy'],
+      },
+      {
+        label: 'By resistance to corruption',
+        description: 'From systems most easily captured by bad actors to those most structurally resistant.',
+        entry_order: ['absolute-monarchy', 'technocracy', 'constitutional-monarchy', 'representative-republic', 'democracy', 'direct-democracy', 'liquid-democracy', 'consensus-governance', 'sociocracy'],
+      },
+      {
+        label: 'By global prevalence today',
+        description: 'From rarest in current practice to most widely adopted worldwide.',
+        entry_order: ['liquid-democracy', 'sociocracy', 'technocracy', 'consensus-governance', 'direct-democracy', 'absolute-monarchy', 'constitutional-monarchy', 'representative-republic', 'democracy'],
+      },
+    ],
     entries: [
       { id: 'absolute-monarchy', label: 'Absolute Monarchy', position: 1, is_anchor: false, search_term: 'absolute monarchy throne royal court', facts: null },
       { id: 'technocracy', label: 'Technocracy', position: 2, is_anchor: false, search_term: 'technocracy expert panel governance', facts: null },
