@@ -87,6 +87,7 @@ export default function InputFlow() {
         framing: framing ?? null,
         reframeSuggestions: data.reframe_suggestions,
         sortOptions: data.sort_options,
+        activeSort: null,
       }
 
       const entries: AppEntry[] = data.entries.map(e => ({

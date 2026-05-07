@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useAppState, useAppDispatch } from '@/app/state/AppStateProvider'
 import type { AppEntry, SpectrumState } from '@/app/state/types'
-import type { SpectrumResponse } from '@/lib/spectrum/types'
+import type { SpectrumResponse, SortOption } from '@/lib/spectrum/types'
 import { MENU_OPEN_DURATION, DRAWER_SLIDE_DURATION, MENU_BACKDROP_OPACITY } from '@/app/constants'
 
 interface Props {
@@ -54,6 +54,7 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
         framing,
         reframeSuggestions: data.reframe_suggestions,
         sortOptions: data.sort_options,
+        activeSort: null,
       }
 
       const newEntries: AppEntry[] = data.entries.map(e => ({
@@ -143,6 +144,7 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
                 spectrum={spectrum}
                 onReframe={() => dispatch({ type: 'SET_MENU_VIEW', view: 'reframe' })}
                 onHistory={() => dispatch({ type: 'SET_MENU_VIEW', view: 'history' })}
+                onSort={() => dispatch({ type: 'SET_MENU_VIEW', view: 'sort' })}
                 onToggleFacts={() => dispatch({ type: 'SET_FACTS_VISIBLE', visible: !factsVisible })}
                 onReturnToAnchor={() => { closeMenu(); onReturnToAnchor() }}
                 onReprompt={() => { dispatch({ type: 'RESET' }) }}
@@ -236,6 +238,58 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
               </div>
             )}
 
+            {menuView === 'sort' && (
+              <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ padding: '8px 16px', fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Sort by
+                </div>
+                <button
+                  onClick={() => { dispatch({ type: 'CLEAR_SORT' }); closeMenu() }}
+                  disabled={!spectrum.activeSort}
+                  style={{
+                    display: 'flex', flexDirection: 'column', textAlign: 'left',
+                    padding: '10px 16px', background: 'transparent', border: 'none',
+                    cursor: spectrum.activeSort ? 'pointer' : 'default', gap: 2,
+                    opacity: spectrum.activeSort ? 1 : 0.45,
+                  }}
+                >
+                  <span style={{ fontSize: 13, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    Default order
+                    {!spectrum.activeSort && <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>✓</span>}
+                  </span>
+                  <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>by {spectrum.axis}</span>
+                </button>
+                <div style={{ height: 1, background: 'var(--border-subtle)', margin: '2px 0' }} />
+                {spectrum.sortOptions.map(opt => (
+                  <button
+                    key={opt.label}
+                    onClick={() => { dispatch({ type: 'APPLY_SORT', sortOption: opt }); closeMenu() }}
+                    style={{
+                      display: 'flex', flexDirection: 'column', textAlign: 'left',
+                      padding: '10px 16px', background: 'transparent', border: 'none',
+                      cursor: 'pointer', gap: 2,
+                    }}
+                  >
+                    <span style={{ fontSize: 13, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {opt.label}
+                      {spectrum.activeSort?.label === opt.label && <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>✓</span>}
+                    </span>
+                    <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{opt.description}</span>
+                  </button>
+                ))}
+                <div style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
+                <button
+                  onClick={() => dispatch({ type: 'SET_MENU_VIEW', view: 'actions' })}
+                  style={{
+                    padding: '8px 16px', fontSize: 13, background: 'transparent',
+                    border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', textAlign: 'left',
+                  }}
+                >
+                  ← Back
+                </button>
+              </div>
+            )}
+
             {menuView === 'history' && (
               <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ padding: '8px 16px', fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
@@ -296,9 +350,10 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
 interface ActionsListProps {
   factsVisible: boolean
   framingHistory: string[]
-  spectrum: { system: string; axis: string }
+  spectrum: { system: string; axis: string; sortOptions: SortOption[]; activeSort: SortOption | null }
   onReframe: () => void
   onHistory: () => void
+  onSort: () => void
   onToggleFacts: () => void
   onReturnToAnchor: () => void
   onReprompt: () => void
@@ -307,13 +362,16 @@ interface ActionsListProps {
 
 function ActionsList({
   factsVisible, framingHistory, spectrum,
-  onReframe, onHistory, onToggleFacts, onReturnToAnchor, onReprompt,
+  onReframe, onHistory, onSort, onToggleFacts, onReturnToAnchor, onReprompt,
 }: ActionsListProps) {
   const actions = [
     { label: 'Re-prompt', sub: 'start over', action: onReprompt },
     { label: 'Re-frame', sub: spectrum.axis, action: onReframe },
     { label: 'Return to anchor', sub: null, action: onReturnToAnchor },
     { label: factsVisible ? 'Hide facts' : 'Show facts', sub: null, action: onToggleFacts },
+    ...(spectrum.sortOptions.length > 0
+      ? [{ label: 'Sort entries', sub: spectrum.activeSort ? spectrum.activeSort.label : null, action: onSort }]
+      : []),
     ...(framingHistory.length > 0
       ? [{ label: 'Framing history', sub: `${framingHistory.length} saved`, action: onHistory }]
       : []),

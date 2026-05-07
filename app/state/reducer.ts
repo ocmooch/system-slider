@@ -17,6 +17,7 @@ export const initialSpectrumState: SpectrumState = {
   framing: null,
   reframeSuggestions: [],
   sortOptions: [],
+  activeSort: null,
 }
 
 export const initialUIState: UIState = {
@@ -107,6 +108,56 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'ADD_FRAMING': {
       const next = [action.framing, ...state.framingHistory].slice(0, MAX_FRAMING_HISTORY)
       return { ...state, framingHistory: next }
+    }
+
+    case 'APPLY_SORT': {
+      const { sortOption } = action
+      const currentEntry = state.entries[state.ui.activeIndex]
+      const orderSet = new Set(sortOption.entry_order)
+      const ordered = sortOption.entry_order
+        .map(id => state.entries.find(e => e.id === id))
+        .filter((e): e is typeof state.entries[0] => e !== undefined)
+      const remainder = state.entries.filter(e => !orderSet.has(e.id))
+      const reordered = [...ordered, ...remainder]
+      const anchorIdx = reordered.findIndex(e => e.is_anchor)
+      const activeIdx = currentEntry ? reordered.findIndex(e => e.id === currentEntry.id) : 0
+      return {
+        ...state,
+        entries: reordered,
+        spectrum: {
+          ...state.spectrum,
+          anchorPosition: anchorIdx >= 0 ? anchorIdx + 1 : state.spectrum.anchorPosition,
+          activeSort: sortOption,
+        },
+        ui: {
+          ...state.ui,
+          activeIndex: Math.max(0, activeIdx),
+          factsVisible: false,
+          menuOpen: false,
+          menuView: 'actions',
+        },
+      }
+    }
+
+    case 'CLEAR_SORT': {
+      const currentEntry = state.entries[state.ui.activeIndex]
+      const restored = [...state.entries].sort((a, b) => a.position - b.position)
+      const anchor = restored.find(e => e.is_anchor)
+      const activeIdx = currentEntry ? restored.findIndex(e => e.id === currentEntry.id) : 0
+      return {
+        ...state,
+        entries: restored,
+        spectrum: {
+          ...state.spectrum,
+          anchorPosition: anchor ? anchor.position : state.spectrum.anchorPosition,
+          activeSort: null,
+        },
+        ui: {
+          ...state.ui,
+          activeIndex: Math.max(0, activeIdx),
+          factsVisible: false,
+        },
+      }
     }
 
     case 'RESET':

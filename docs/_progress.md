@@ -327,9 +327,11 @@ Parallel workstream. UI built against hardcoded responses first.
 
 **Axis sort feature** — fully specified and deferred to post-MDS. Schema shape for `sort_options` to be designed when scoped.
 
-**Persistent warm cache** — in-memory for MVP; abstract interface already defined for easy swap to Redis / Upstash.
+**Rate limiting on /api/spectrum** — Vercel Edge or Upstash. Required before public production. Planned Phase 5 Step 18.
 
-**`CACHE_MAX_SIZE` review** — value kept at 100; revisit during S5 design once Redis/Upstash tier is scoped; may be revised or removed.
+**Persistent warm cache** — in-memory for MVP; abstract interface already defined for easy swap to Redis / Upstash. Planned Phase 5 Step 19.
+
+**`CACHE_MAX_SIZE` review** — default 100; revisit once Redis/Upstash swap is complete. Planned Phase 5 Step 20.
 
 **Image sourcing evolution** — `fetchEntryImage` adapter defined now. Generative API as future fill-in.
 

@@ -1,4 +1,4 @@
-import type { Entry } from '@/lib/spectrum/types'
+import type { Entry, SortOption } from '@/lib/spectrum/types'
 
 // Entry extended with runtime image/facts state
 export interface AppEntry extends Entry {
@@ -22,7 +22,8 @@ export interface SpectrumState {
   isExtreme: boolean
   framing: string | null
   reframeSuggestions: string[]
-  sortOptions: unknown[]
+  sortOptions: SortOption[]
+  activeSort: SortOption | null
 }
 
 export type UIState = {
@@ -30,7 +31,7 @@ export type UIState = {
   activeIndex: number
   factsVisible: boolean
   menuOpen: boolean
-  menuView: 'actions' | 'reframe' | 'history'
+  menuView: 'actions' | 'reframe' | 'history' | 'sort'
 }
 
 export interface AppState {
@@ -53,4 +54,6 @@ export type Action =
   | { type: 'SET_MENU_OPEN'; open: boolean }
   | { type: 'SET_MENU_VIEW'; view: UIState['menuView'] }
   | { type: 'ADD_FRAMING'; framing: string }
+  | { type: 'APPLY_SORT'; sortOption: SortOption }
+  | { type: 'CLEAR_SORT' }
   | { type: 'RESET' }

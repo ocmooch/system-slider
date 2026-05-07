@@ -1,6 +1,6 @@
 # system-slider — App Specification
 
-> Version 1.1.1 | Phase 4 — Polish (not started) | Last updated 2026-05-06
+> Version 1.2.0 | Phase 4 — Polish (not started) | Last updated 2026-05-07
 
 This document is the canonical reference for what system-slider is, how it is structured, and what state it is in. It covers interfaces, types, constants, invariants, and development status. It does not cover rationale (see `docs/adr/`), session history (see `docs/_progress.md`), working practices (see `docs/methodology.md`), or API design detail (see `docs/architecture/api.md`).
 
@@ -22,7 +22,7 @@ system-slider is a horizontally-scrolling, snapping entry slider. The user types
 **Hosting:** Vercel  
 **Container:** Docker (`node:lts-slim`)
 
-**Current position:** Phase 3 (API Integration) complete. Phase 4 (Polish) next: U6 star field, mobile testing, performance audit, demo polish.
+**Current position:** Phase 3 (API Integration) complete. Phase 4 (Polish) next: U6 star field, mobile testing, performance audit, demo polish. Phase 5 (Hosting & Caching) planned: rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review.
 
 ---
 
@@ -86,7 +86,8 @@ SpectrumState {
   isExtreme: boolean
   framing: string | null
   reframeSuggestions: string[]
-  sortOptions: unknown[]          // shape TBD post-MDS
+  sortOptions: SortOption[]
+  activeSort: SortOption | null   // null = default axis order active
 }
 
 UIState {
@@ -94,7 +95,7 @@ UIState {
   activeIndex: number             // 0-based; set to anchorPosition - 1 on spectrum load
   factsVisible: boolean
   menuOpen: boolean
-  menuView: 'actions' | 'reframe' | 'history'
+  menuView: 'actions' | 'reframe' | 'history' | 'sort'
 }
 ```
 
@@ -113,6 +114,8 @@ UIState {
 | `SET_MENU_OPEN` | `open: boolean` | Sets `ui.menuOpen`; resets `menuView` to `'actions'` on close |
 | `SET_MENU_VIEW` | `view: menuView` | Sets `ui.menuView` |
 | `ADD_FRAMING` | `framing: string` | Prepends to `framingHistory`; trims to `MAX_FRAMING_HISTORY` |
+| `APPLY_SORT` | `sortOption: SortOption` | Reorders `entries` by `sortOption.entry_order`; updates `spectrum.anchorPosition` and `ui.activeIndex` to match new positions; sets `spectrum.activeSort`; clears `factsVisible` |
+| `CLEAR_SORT` | — | Restores `entries` to ascending `position` order; updates `anchorPosition` and `activeIndex`; clears `spectrum.activeSort` |
 | `RESET` | — | Returns to `initialState` |
 
 ### State invariants
@@ -238,12 +241,15 @@ Anchor thumbnail button (bottom-left) opens/closes the menu overlay. Menu has th
 
 | View | Contents |
 |---|---|
-| `actions` | Re-prompt (RESET), Re-frame, Return to anchor, Toggle facts, Framing history link |
+| `actions` | Re-prompt (RESET), Re-frame, Return to anchor, Toggle facts, Sort entries (when available), Framing history link |
 | `reframe` | Free-text input for custom framing |
 | `history` | List of prior framings (from `framingHistory`); tap to restore |
+| `sort` | Default order (CLEAR_SORT) + 3 curated sort options (APPLY_SORT); active option marked |
 
 - Backdrop tap closes menu; `menuView` resets to `'actions'` on close (reducer handles this)
 - Re-frame calls `/api/spectrum` with `framing` param, then `SET_SPECTRUM`; framing added to history via `ADD_FRAMING`
+- Sort is client-side; no API call. Selecting an option dispatches `APPLY_SORT` and closes the menu. "Default order" dispatches `CLEAR_SORT`. The active sort is indicated in both the sort view and the actions list sub-label.
+- `spectrum.activeSort` drives the axis-area indicator in the slider view (to be implemented in U5 spike)
 - Menu transition durations: `MENU_OPEN_DURATION`, `DRAWER_SLIDE_DURATION` — see Section 8
 
 **See also:** `app/components/AnchorMenu.tsx` | `docs/design/components.md`
@@ -349,7 +355,7 @@ Client-side Wikimedia Commons API adapter. Used by `useImageLoader` hook (`app/h
 Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, framing]` (both normalized to lowercase + trimmed before keying). Ensures case/whitespace variants share a cache entry.
 
 - Cache interface: `getCachedSpectrum(concept, framing)` → `SpectrumResponse`
-- In-memory process-local cache; note: not valid on Vercel serverless across invocations — production upgrade path is Redis / Upstash
+- In-memory process-local cache; note: not valid on Vercel serverless across invocations — production upgrade path is Redis / Upstash (planned Phase 5, Step 19)
 - `unstable_cache` is the current implementation; interface is stable regardless of backing store
 
 **See also:** `lib/spectrum/cache.ts` | `lib/spectrum/generate.ts`
@@ -362,7 +368,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 
 **File:** `app/api/validate/route.ts`  
 **Adapter:** `lib/validate/validate.ts` → `validateInput()`  
-**Model:** `claude-haiku-4-5-20251001`, max 256 tokens  
+**Model:** `claude-haiku-4-5`, max 256 tokens  
 **Status:** integrated  
 **Contract:** verified (promoted 2026-05-04)
 
@@ -400,7 +406,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 
 **Status codes:** 400 (bad JSON, missing concept, invalid framing) | 500 (adapter error)
 
-**Security:** Rate limiting required (Vercel Edge or Upstash — not yet implemented). Input only in user turn. Response validated against Zod schema before state hydration. See ADR-012.
+**Security:** Rate limiting required (Vercel Edge or Upstash — planned Phase 5, Step 18). Input only in user turn. Response validated against Zod schema before state hydration. See ADR-012.
 
 **Caching:** `unstable_cache` wrapper; normalized concept + framing as cache key.
 
@@ -410,7 +416,7 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 - Two-tier axis: primary axis orients (natural, grounding); reframes are surprising, not incremental — see ADR-005
 - `search_term` per entry: context-aware, selected by Claude based on label AND system/axis; descriptiveness is load-bearing
 - Anchor entry: `facts` = one sentence, axis-aware. All other entries: `facts: null`
-- `sort_options`: 3 expected per spectrum; shape TBD post-MDS; validated as opaque array
+- `sort_options`: 3 per spectrum; each `{ label, description, entry_order: string[] }`; Claude supplies the ordered entry ID sequence — see ADR-013
 
 **Mock keys:** `bicycle`, `observable universe`, `democracy`.
 
@@ -471,6 +477,16 @@ AppEntry extends Entry {
 }
 ```
 
+### SortOption (lib/spectrum/types.ts)
+
+```typescript
+SortOption {
+  label: string        // short title shown in the sort view
+  description: string  // one sentence explaining the reordering
+  entry_order: string[] // entry IDs in the desired sorted sequence
+}
+```
+
 ### SpectrumResponse (lib/spectrum/types.ts)
 
 ```typescript
@@ -481,7 +497,7 @@ SpectrumResponse {
   is_extreme: boolean
   thumbnail: string             // emoji or 1–3 chars; anchor thumbnail for menu
   reframe_suggestions: string[] // Claude-generated reframe prompts
-  sort_options: unknown[]       // shape TBD post-MDS; validated as opaque array
+  sort_options: SortOption[]
   entries: Entry[]
 }
 ```
@@ -498,11 +514,21 @@ ValidateResult {
 
 Internal to A1 adapter — the raw Anthropic response uses `status: 'CLEAN' | 'CORRECTED' | 'AMBIGUOUS' | 'GIBBERISH'`; the adapter maps this to the public `ValidateResult` shape.
 
+### FactsEntryInput (lib/facts/types.ts)
+
+```typescript
+FactsEntryInput {
+  id: string
+  label: string
+  position: number   // 1-based
+}
+```
+
 ### FactsRequest / FactsResponse (lib/facts/types.ts)
 
 ```typescript
 FactsRequest {
-  entries: Array<{ id: string, label: string, position: number }>
+  entries: FactsEntryInput[]
   system: string
   axis: string
   framing?: string
@@ -573,6 +599,8 @@ Rules the codebase enforces as of current state. Each links to its ADR where one
 
 9. **All limits are named constants.** No magic numbers in component or hook logic. Any scroll feel value, entry rendering parameter, or timing constant not defined in `app/constants.ts` is a gap.
 
+10. **Sort is client-side and non-destructive.** `APPLY_SORT` reorders the `entries` array but never mutates `entry.position`. The position field always reflects the original axis position and is the restore key for `CLEAR_SORT`. — ADR-013
+
 ---
 
 ## Section 10 — Development Status
@@ -586,6 +614,7 @@ Rules the codebase enforces as of current state. Each links to its ADR where one
 | Phase 2 — Feature Layer | 8–9 | U4, U5 | complete |
 | Phase 3 — API Integration | 10–13 | S4, A1–A3, S5, prompt engineering, S3 | complete |
 | Phase 4 — Polish | 14–17 | U6 star field, mobile testing, performance audit, demo polish | not started |
+| Phase 5 — Hosting & Caching | 18–20 | Rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review | not started |
 
 Phase 4 pre-build declarations live in `docs/todo/`. Phase 3 ADR-012 was created during Phase 3; S5 was revised; A3+S3 integration verified in dev server.
 
