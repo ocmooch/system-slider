@@ -3,6 +3,7 @@
 import { useEffect, useRef, type Dispatch } from 'react'
 import { PRELOAD_WINDOW } from '@/app/constants'
 import { fetchEntryImage } from '@/lib/images/fetchEntryImage'
+import { useAppConfig } from '@/app/state/AppConfigContext'
 import type { AppEntry, Action } from '@/app/state/types'
 
 interface Options {
@@ -13,6 +14,8 @@ interface Options {
 }
 
 export function useImageLoader({ snappedIndex, entries, system, dispatch }: Options) {
+  const useLiveApi = useAppConfig()
+
   const entriesRef = useRef(entries)
   entriesRef.current = entries
 
@@ -25,6 +28,8 @@ export function useImageLoader({ snappedIndex, entries, system, dispatch }: Opti
   }
 
   useEffect(() => {
+    if (!useLiveApi) return
+
     const currentEntries = entriesRef.current
     if (currentEntries.length === 0) return
 
@@ -50,6 +55,5 @@ export function useImageLoader({ snappedIndex, entries, system, dispatch }: Opti
         inFlight.current.delete(entry.id)
       })
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snappedIndex, system, dispatch])
+  }, [snappedIndex, system, dispatch, useLiveApi])
 }

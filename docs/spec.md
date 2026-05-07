@@ -1,6 +1,6 @@
 # system-slider — App Specification
 
-> Version 1.2.0 | Phase 4 — Polish (not started) | Last updated 2026-05-07
+> Version 1.2.0 | Phase 4 — Polish (in progress) | Last updated 2026-05-07
 
 This document is the canonical reference for what system-slider is, how it is structured, and what state it is in. It covers interfaces, types, constants, invariants, and development status. It does not cover rationale (see `docs/adr/`), session history (see `docs/_progress.md`), working practices (see `docs/methodology.md`), or API design detail (see `docs/architecture/api.md`).
 
