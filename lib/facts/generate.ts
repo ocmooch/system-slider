@@ -86,7 +86,7 @@ export async function generateFacts(
       (framing ? ` (framing: "${framing}")` : ''),
   )
 
-  if (!process.env.USE_LIVE_API) {
+  if (process.env.USE_LIVE_API !== 'true') {
     const key = entries.map((e) => e.id).join(',') + (framing ? ':framed' : '')
     const mock = MOCK_RESPONSES[key]
     if (!mock) {

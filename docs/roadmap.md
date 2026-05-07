@@ -58,15 +58,16 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 
 | Step | Work | Status |
 |---|---|---|
-| 14 | Star field canvas (U6) | not started — defer until MDS verified |
-| 15 | Mobile testing pass | not started |
-| 16 | Performance audit | not started |
-| 17 | Demo polish pass | not started |
+| 14 | Sort view in AnchorMenu + axis-area indicator (U5 extension) | spike complete |
+| 15 | Star field canvas (U6) | not started — defer until MDS verified |
+| 16 | Mobile testing pass | not started |
+| 17 | Performance audit | not started |
+| 18 | Demo polish pass | not started |
 
 ---
 
 **Phase 4 notes:**
-- `sort_options` shape resolved. `SortOption` type defined (`lib/spectrum/types.ts`); Zod schema, state types, reducer (`APPLY_SORT` / `CLEAR_SORT`), mock data, and AnchorMenu sort view all updated. `spectrum.activeSort` drives the active-sort indicator (axis-area display) — visual treatment to be confirmed in U5 sort-view spike. See ADR-013.
+- Step 14 (U5 sort view): All four sort states verified (actions → sort → apply → back). Active sort indicated in sort view (✓) and actions list (sub-label). Axis-area Treatment B (label replacement with ↕ prefix) implemented and confirmed. Menu closes on APPLY_SORT/CLEAR_SORT per spec. Entry reorder driven by `SortOption.entry_order` per ADR-013. See `artifacts/u5-sort-view/pre-build.md` and `docs/_progress.md` U5 extension notes.
 
 ---
 

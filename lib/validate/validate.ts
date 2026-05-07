@@ -52,7 +52,7 @@ const client = new Anthropic()
 export async function validateInput(input: string): Promise<ValidateResult> {
   console.log(`[A1] validating: "${input}"`)
 
-  if (!process.env.USE_LIVE_API) {
+  if (process.env.USE_LIVE_API !== 'true') {
     const key = input.toLowerCase().trim()
     const mock = MOCK_RESPONSES[key]
     if (mock) return mock
