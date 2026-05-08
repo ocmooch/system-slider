@@ -8,7 +8,8 @@ import { useFactsQueue } from '@/app/hooks/useFactsQueue'
 import EntryCard from './EntryCard'
 import SliderChrome from './SliderChrome'
 import AnchorMenu from './AnchorMenu'
-import { ENTRY_WIDTH, ENTRY_STRIDE } from '@/app/constants'
+import StarField from './StarField'
+import { ENTRY_WIDTH, ENTRY_STRIDE, ENABLE_STAR_FIELD } from '@/app/constants'
 
 const HALF_ENTRY = ENTRY_WIDTH / 2   // 130
 const ENTRY_GAP = ENTRY_STRIDE - ENTRY_WIDTH  // 64
@@ -36,6 +37,7 @@ export default function SliderView() {
     onThumbPointerDown,
     onTrackPointerDown,
     snapTo,
+    scrollOffsetRef,
   } = useSliderScroll({
     entryCount: entries.length,
     initialIndex: ui.activeIndex,
@@ -109,6 +111,9 @@ export default function SliderView() {
         }}
         {...stageHandlers}
       >
+        {/* Star field canvas — first child so DOM order places it behind the entry track */}
+        {ENABLE_STAR_FIELD && <StarField scrollOffsetRef={scrollOffsetRef} />}
+
         {/*
           Two-element centering approach:
           - Outer div: positions first entry's center at the stage center (no JS touches this)

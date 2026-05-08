@@ -1,0 +1,80 @@
+/* U6 — Star Field Canvas — spike-local styles */
+
+/* Stack stage above tuning bar */
+body { display: flex; flex-direction: column; }
+
+#stage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Canvas sits behind all stage content via DOM order (first child).
+   z-index: -1 would render it below the stage background fill — invisible. */
+#star-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Mock entry cards — confirm z-index relationship (stars behind cards) */
+#mock-track {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 48px;
+  pointer-events: none;
+  align-items: center;
+}
+
+.mock-card {
+  width: 220px;
+  height: 240px;
+  border-radius: 12px;
+  background: rgba(24, 24, 27, 0.72);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.mock-card.active {
+  background: rgba(30, 30, 34, 0.80);
+  border-color: var(--border-active);
+}
+
+.mock-card.adj {
+  opacity: 0.55;
+  transform: scale(0.75);
+}
+
+.mock-card.far {
+  opacity: 0.28;
+  transform: scale(0.52);
+}
+
+/* Enable toggle in tune-row */
+.tune-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  margin-left: auto;
+  flex-shrink: 0;
+  accent-color: var(--chrome-thumb);
+}
+
+/* Fixture checkbox row */
+.fixture-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  margin-left: auto;
+  flex-shrink: 0;
+  accent-color: var(--chrome-thumb);
+}
+
+/* U6 scope rows need extra height for 12+ controls */
+#rows-u6.expanded { max-height: 560px; }
+
+/* Full panel needs room for U6 block + all inherited + fixture + footer */
+#tuning-panel.open { max-height: 1400px; }

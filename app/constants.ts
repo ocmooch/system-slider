@@ -27,5 +27,12 @@ export const FACTS_BATCH_SIZE = 3
 export const MAX_FRAMING_HISTORY = 5
 export const ENTRY_COUNT = 20
 
+// Star field — confirmed U6 feel values
+export const STAR_LAYERS = 3
+export const STAR_COUNT = [20, 100, 250]           // per layer: foreground, mid, background
+export const STAR_LAYER_SPEEDS = [1.0, 0.5, 0.2]  // parallax multiplier per layer
+export const STAR_RADII = [1.5, 1.2, 0.8]          // px radius per layer
+export const STAR_OPACITIES = [0.6, 0.4, 0.3]      // opacity per layer
+
 // Feature flags
-export const ENABLE_STAR_FIELD = false
+export const ENABLE_STAR_FIELD = true

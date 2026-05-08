@@ -30,6 +30,7 @@ export interface SliderScrollResult {
   onThumbPointerDown: (e: React.PointerEvent) => void
   onTrackPointerDown: (e: React.PointerEvent) => void
   snapTo: (index: number) => void
+  scrollOffsetRef: React.MutableRefObject<number>
 }
 
 export function useSliderScroll({
@@ -325,5 +326,6 @@ export function useSliderScroll({
     onThumbPointerDown,
     onTrackPointerDown,
     snapTo,
+    scrollOffsetRef: position,
   }
 }

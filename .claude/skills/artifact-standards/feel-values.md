@@ -16,3 +16,16 @@ Canonical confirmed values across all spikes. All spike artifacts bake these in 
 | U5 | Menu open duration | 200ms | `menuOpenDuration` |
 | U5 | Menu backdrop opacity | 0.75 | `menuBackdropOpacity` |
 | U5 | Drawer slide duration | 150ms | `drawerSlideDuration` |
+| U6 | Star count — foreground | 20 | `STAR_COUNT[0]` |
+| U6 | Star count — mid | 100 | `STAR_COUNT[1]` |
+| U6 | Star count — background | 250 | `STAR_COUNT[2]` |
+| U6 | Parallax speed — foreground | 1.0 | `STAR_LAYER_SPEEDS[0]` |
+| U6 | Parallax speed — mid | 0.5 | `STAR_LAYER_SPEEDS[1]` |
+| U6 | Parallax speed — background | 0.2 | `STAR_LAYER_SPEEDS[2]` |
+| U6 | Star radius — foreground | 1.5px | `STAR_RADII[0]` |
+| U6 | Star radius — mid | 1.2px | `STAR_RADII[1]` |
+| U6 | Star radius — background | 0.8px | `STAR_RADII[2]` |
+| U6 | Star opacity — foreground | 0.6 | `STAR_OPACITIES[0]` |
+| U6 | Star opacity — mid | 0.4 | `STAR_OPACITIES[1]` |
+| U6 | Star opacity — background | 0.3 | `STAR_OPACITIES[2]` |
+| U6 | Canvas z-stacking | DOM order (first child) | no explicit z-index |
