@@ -1,6 +1,6 @@
 # system-slider — App Specification
 
-> Version 1.2.0 | Phase 4 — Polish (in progress) | Last updated 2026-05-07
+> Version 1.2.1 | Phase 4 — Polish (in progress) | Last updated 2026-05-08
 
 This document is the canonical reference for what system-slider is, how it is structured, and what state it is in. It covers interfaces, types, constants, invariants, and development status. It does not cover rationale (see `docs/adr/`), session history (see `docs/_progress.md`), working practices (see `docs/methodology.md`), or API design detail (see `docs/architecture/api.md`).
 
@@ -16,7 +16,7 @@ system-slider is a horizontally-scrolling, snapping entry slider. The user types
 **State:** `useReducer` + `useContext` via `useAppState` hook  
 **Styling:** Tailwind CSS  
 **Scroll:** Custom `useSliderScroll` hook  
-**Canvas:** Vanilla canvas API (star field — not yet started)  
+**Canvas:** Vanilla canvas API (star field — U6)  
 **AI:** Anthropic API via `@anthropic-ai/sdk`  
 **Images:** Wikimedia Commons via `fetchEntryImage` adapter  
 **Hosting:** Vercel  
@@ -30,7 +30,7 @@ system-slider is a horizontally-scrolling, snapping entry slider. The user types
 
 ### Background
 
-Fullscreen dark space. A parallax star field rendered on canvas across `STAR_LAYERS` depth layers, each layer offset at different rates relative to scroll delta. The effect suggests travel through a system, not scrolling a list. Stars exist on canvas only — no DOM elements. Toggled via `ENABLE_STAR_FIELD` constant; currently `false` (U6 not started).
+Fullscreen dark space. A parallax star field rendered on canvas across `STAR_LAYERS` depth layers, each layer offset at different rates relative to scroll delta. The effect suggests travel through a system, not scrolling a list. Stars exist on canvas only — no DOM elements. Toggled via `ENABLE_STAR_FIELD` constant; currently `true`.
 
 ### Foreground
 
@@ -258,13 +258,19 @@ Anchor thumbnail button (bottom-left) opens/closes the menu overlay. Menu has th
 
 ### U6 — Star Field Canvas
 
-**File:** not yet created  
-**Status:** not started  
-**Contract:** —
+**File:** `app/components/StarField.tsx`  
+**Status:** integrated  
+**Contract:** provisional
 
-Vanilla canvas parallax star field. `STAR_COUNT` stars distributed across `STAR_LAYERS` depth layers. Each layer moves at a subtly different rate relative to scroll delta exposed by `useSliderScroll`. Toggled via `ENABLE_STAR_FIELD` constant. Currently `false`; implementation deferred to Phase 4 Step 14.
+Vanilla canvas parallax star field. `STAR_COUNT` stars (per-layer array) distributed across `STAR_LAYERS` depth layers. Each layer moves at a different rate relative to scroll delta read from `scrollOffsetRef` (exposed by `useSliderScroll`). Toggled via `ENABLE_STAR_FIELD` constant (currently `true`).
 
-**See also:** `docs/adr/002-animation-loop-modes.md` | `docs/architecture.md` [offset=25, limit=28]
+**Key implementation notes:**
+- Own RAF loop; reads `scrollOffsetRef.current` each frame and computes `delta = current - prev`
+- `star.x -= delta * layerSpeed` — rightward scroll moves stars leftward, matching `translateX(-position)` direction
+- Canvas is first child of the stage `<div>` — DOM order places it behind the entry track; no explicit `z-index` (z-index: -1 renders below the parent background fill)
+- Canvas sized to `window.innerWidth × window.innerHeight`; stars reinitialize on resize (debounced 150ms)
+
+**See also:** `app/components/StarField.tsx` | `docs/adr/002-animation-loop-modes.md` | `docs/architecture.md` [offset=25, limit=28]
 
 ---
 
@@ -572,8 +578,14 @@ All defined in `app/constants.ts`. This table is kept in sync with the file — 
 | `FACTS_BATCH_SIZE` | `3` | Entries per facts API call (active ± 1) | — |
 | `MAX_FRAMING_HISTORY` | `5` | Max entries in `framingHistory` | — |
 | `ENTRY_COUNT` | `20` | Max / default prompt hint; actual = `entries.length` | — |
+| **Star field** | | | |
+| `STAR_LAYERS` | `3` | Number of parallax depth layers | U6 |
+| `STAR_COUNT` | `[20, 100, 250]` | Stars per layer (foreground → background) | U6 |
+| `STAR_LAYER_SPEEDS` | `[1.0, 0.5, 0.2]` | Parallax multiplier per layer | U6 |
+| `STAR_RADII` | `[1.5, 1.2, 0.8]` | Star radius px per layer | U6 |
+| `STAR_OPACITIES` | `[0.6, 0.4, 0.3]` | Star opacity per layer | U6 |
 | **Feature flags** | | | |
-| `ENABLE_STAR_FIELD` | `false` | Enables U6 star field canvas; disabled until U6 is built | — |
+| `ENABLE_STAR_FIELD` | `true` | Enables U6 star field canvas | U6 |
 
 ---
 
@@ -613,7 +625,7 @@ Rules the codebase enforces as of current state. Each links to its ADR where one
 | Phase 1 — MDS Components | 4–7 | U1, U2, U3, assembly | complete |
 | Phase 2 — Feature Layer | 8–9 | U4, U5 | complete |
 | Phase 3 — API Integration | 10–13 | S4, A1–A3, S5, prompt engineering, S3 | complete |
-| Phase 4 — Polish | 14–17 | U6 star field, mobile testing, performance audit, demo polish | not started |
+| Phase 4 — Polish | 14–17 | U6 star field, mobile testing, performance audit, demo polish | in progress |
 | Phase 5 — Hosting & Caching | 18–20 | Rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review | not started |
 
 Phase 4 pre-build declarations live in `docs/todo/`. Phase 3 ADR-012 was created during Phase 3; S5 was revised; A3+S3 integration verified in dev server.
@@ -627,7 +639,7 @@ Phase 4 pre-build declarations live in `docs/todo/`. Phase 3 ADR-012 was created
 | U3 | Entry Card | `app/components/EntryCard.tsx` | integrated | provisional |
 | U4 | Input Flow | `app/components/InputFlow.tsx` | integrated | provisional |
 | U5 | Anchor Menu | `app/components/AnchorMenu.tsx` | integrated | provisional |
-| U6 | Star Field Canvas | — | not started | — |
+| U6 | Star Field Canvas | `app/components/StarField.tsx` | integrated | provisional |
 | S1 | Constants & Schema | `app/constants.ts`, `lib/*/types.ts` | integrated | — |
 | S2 | State Management | `app/state/` | integrated | provisional |
 | S3 | Request Queue | `app/hooks/useFactsQueue.ts` | integrated | provisional |

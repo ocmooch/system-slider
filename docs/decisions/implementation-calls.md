@@ -146,3 +146,17 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **`valid: false` is gibberish-only** — misspellings (`"Bisycle"`) and ambiguous inputs (`"Mercury"`) are `valid: true`; the classification gates only completely unintelligible input. This is a prompt design decision that shapes how A2 and the UI handle early rejection.
 
 **Prompt caching marker present but inactive** — `cache_control: { type: "ephemeral" }` on the system prompt is below Haiku's 4096-token activation threshold; included as the correct pattern for A2 where the system prompt will be large enough to activate.
+
+## U6 — Star Field Canvas
+
+**Canvas z-stacking via DOM order, not z-index** — `z-index: -1` on the canvas renders it below the parent element's own background fill, making stars invisible even when the canvas exists. Canvas is mounted as the first child of the stage `<div>` (position: absolute; inset: 0; no explicit z-index); DOM source order places it behind the entry track centering wrapper, which follows it in the JSX. No z-index required on either element.
+
+**Delta direction: star.x -= delta \* mult** — rightward scroll produces a positive `delta` (position increases). Stars must appear to move leftward during rightward scroll, matching `useSliderScroll`'s `translateX(-position)` convention. Subtraction achieves this. Addition would move stars in the same direction as scroll (wrong).
+
+**Own RAF loop, not nested in U1's loop** — `StarField` runs its own `requestAnimationFrame` loop that reads `scrollOffsetRef.current` each frame. This keeps the canvas draw as a side effect decoupled from U1's scroll state machine. Coupling into U1's tick would require threading a callback through the hook and create a dependency where none is needed.
+
+**Per-layer batched canvas draw** — one `ctx.beginPath()` + `ctx.fill()` per layer (not per star). Use `ctx.moveTo(star.x + r, star.y)` before each `ctx.arc()` to start a subpath without an implicit connecting line. This reduces fill() calls from N (star count) to STAR_LAYERS (3) per frame.
+
+**Density inversion: background denser than foreground** — confirmed feel values are STAR_COUNT = [20, 100, 250] (foreground → background). A sparse foreground with large, fast-moving stars reads as "close objects"; a dense, dim, slow background reads as "distant field." The conventional assumption (more in foreground) produces the wrong depth cue.
+
+**scrollOffsetRef typed as MutableRefObject<number>** — `position` in `useSliderScroll` is initialized `useRef(0)`, which returns `MutableRefObject<number>` (current is never null). Exposing it as `RefObject<number>` would introduce a spurious null check in StarField's tick function. MutableRefObject is the correct type for both the interface field and StarField's prop.

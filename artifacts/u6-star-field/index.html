@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>U6 · Star Field Canvas</title>
+  <link rel="stylesheet" href="shared/base.css">
+  <link rel="stylesheet" href="shared/components.css">
+  <link rel="stylesheet" href="shared/tuning-panel.css">
+  <link rel="stylesheet" href="spike.css">
+</head>
+<body>
+
+  <!-- Stage: canvas inserted here by JS at z-index -1; mock cards confirm z-index relationship -->
+  <div id="stage">
+    <div id="mock-track">
+      <div class="mock-card far"></div>
+      <div class="mock-card adj"></div>
+      <div class="mock-card active"></div>
+      <div class="mock-card adj"></div>
+      <div class="mock-card far"></div>
+    </div>
+  </div>
+
+  <!-- Debug bar -->
+  <div id="debug"></div>
+
+  <!-- Tuning panel -->
+  <div id="tuning-bar">
+    <button id="tuning-toggle">▸ tuning</button>
+    <div id="tuning-panel">
+      <div id="tuning-inner">
+
+        <!-- ── U6 · Star Field Canvas (current spike, expanded) ── -->
+        <div class="scope-block" id="scope-u6">
+          <div class="scope-header" data-scope="u6">
+            <span class="scope-title current">u6 · star field canvas</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u6">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u6">▾</span>
+            </div>
+          </div>
+          <div class="scope-rows expanded" id="rows-u6">
+
+            <!-- Enable toggle -->
+            <div class="tune-row">
+              <span class="tune-label">ENABLE_STAR_FIELD</span>
+              <input type="checkbox" id="t-enable" checked>
+            </div>
+
+            <!-- Star density -->
+            <div class="tune-section">star density</div>
+            <div class="tune-row">
+              <span class="tune-label">starCount[0] foreground</span>
+              <input class="tune-slider" type="range" id="t-count-0" min="20" max="200" step="1" value="100">
+              <span class="tune-value" id="tv-count-0">100</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">starCount[1] mid</span>
+              <input class="tune-slider" type="range" id="t-count-1" min="20" max="200" step="1" value="80">
+              <span class="tune-value" id="tv-count-1">80</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">starCount[2] background</span>
+              <input class="tune-slider" type="range" id="t-count-2" min="20" max="200" step="1" value="60">
+              <span class="tune-value" id="tv-count-2">60</span>
+            </div>
+
+            <!-- Parallax speed -->
+            <div class="tune-section">parallax speed</div>
+            <div class="tune-row">
+              <span class="tune-label">speedMult[0] foreground</span>
+              <input class="tune-slider" type="range" id="t-speed-0" min="0.02" max="2.0" step="0.02" value="1.0">
+              <span class="tune-value" id="tv-speed-0">1.00</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">speedMult[1] mid</span>
+              <input class="tune-slider" type="range" id="t-speed-1" min="0.02" max="2.0" step="0.02" value="0.5">
+              <span class="tune-value" id="tv-speed-1">0.50</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">speedMult[2] background</span>
+              <input class="tune-slider" type="range" id="t-speed-2" min="0.02" max="2.0" step="0.02" value="0.2">
+              <span class="tune-value" id="tv-speed-2">0.20</span>
+            </div>
+
+            <!-- Star radius -->
+            <div class="tune-section">star radius (px)</div>
+            <div class="tune-row">
+              <span class="tune-label">starRadius[0] foreground</span>
+              <input class="tune-slider" type="range" id="t-radius-0" min="0.5" max="5.0" step="0.1" value="2.5">
+              <span class="tune-value" id="tv-radius-0">2.5</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">starRadius[1] mid</span>
+              <input class="tune-slider" type="range" id="t-radius-1" min="0.5" max="4.0" step="0.1" value="1.5">
+              <span class="tune-value" id="tv-radius-1">1.5</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">starRadius[2] background</span>
+              <input class="tune-slider" type="range" id="t-radius-2" min="0.3" max="3.0" step="0.1" value="0.8">
+              <span class="tune-value" id="tv-radius-2">0.8</span>
+            </div>
+
+            <!-- Star opacity -->
+            <div class="tune-section">star opacity</div>
+            <div class="tune-row">
+              <span class="tune-label">starOpacity[0] foreground</span>
+              <input class="tune-slider" type="range" id="t-opacity-0" min="0.10" max="1.0" step="0.05" value="0.8">
+              <span class="tune-value" id="tv-opacity-0">0.80</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">starOpacity[1] mid</span>
+              <input class="tune-slider" type="range" id="t-opacity-1" min="0.10" max="1.0" step="0.05" value="0.5">
+              <span class="tune-value" id="tv-opacity-1">0.50</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">starOpacity[2] background</span>
+              <input class="tune-slider" type="range" id="t-opacity-2" min="0.10" max="1.0" step="0.05" value="0.3">
+              <span class="tune-value" id="tv-opacity-2">0.30</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── U1 · Scroll Engine (inherited, collapsed) ── -->
+        <div class="scope-block inherited" id="scope-u1">
+          <div class="scope-header" data-scope="u1">
+            <span class="scope-title">inherited · u1 scroll engine</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u1">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u1">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u1">
+            <div class="tune-row">
+              <span class="tune-label">dragFriction</span>
+              <input class="tune-slider" type="range" id="t-drag-friction" min="0.80" max="0.99" step="0.01" value="0.94">
+              <span class="tune-value" id="tv-drag-friction">0.94</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">snapLerp</span>
+              <input class="tune-slider" type="range" id="t-snap-lerp" min="0.01" max="0.20" step="0.01" value="0.07">
+              <span class="tune-value" id="tv-snap-lerp">0.07</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">velocityCap</span>
+              <input class="tune-slider" type="range" id="t-velocity-cap" min="10" max="100" step="1" value="60">
+              <span class="tune-value" id="tv-velocity-cap">60</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">scaleFalloff</span>
+              <input class="tune-slider" type="range" id="t-scale-falloff" min="0.10" max="0.80" step="0.01" value="0.48">
+              <span class="tune-value" id="tv-scale-falloff">0.48</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">opacityFalloff</span>
+              <input class="tune-slider" type="range" id="t-opacity-falloff" min="0.10" max="1.0" step="0.01" value="0.60">
+              <span class="tune-value" id="tv-opacity-falloff">0.60</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── U2 · Slider Chrome (inherited, collapsed) ── -->
+        <div class="scope-block inherited" id="scope-u2">
+          <div class="scope-header" data-scope="u2">
+            <span class="scope-title">inherited · u2 slider chrome</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u2">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u2">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u2">
+            <div class="tune-row">
+              <span class="tune-label">chromeLerp</span>
+              <input class="tune-slider" type="range" id="t-chrome-lerp" min="0.04" max="0.30" step="0.01" value="0.12">
+              <span class="tune-value" id="tv-chrome-lerp">0.12</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">dragSensitivity</span>
+              <input class="tune-slider" type="range" id="t-drag-sensitivity" min="0.5" max="2.0" step="0.1" value="1.0">
+              <span class="tune-value" id="tv-drag-sensitivity">1.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── U3 · Entry Card (inherited, collapsed) ── -->
+        <div class="scope-block inherited" id="scope-u3">
+          <div class="scope-header" data-scope="u3">
+            <span class="scope-title">inherited · u3 entry card</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u3">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u3">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u3">
+            <div class="tune-row">
+              <span class="tune-label">imageScaleWhenFacts</span>
+              <input class="tune-slider" type="range" id="t-image-scale" min="0.30" max="0.90" step="0.01" value="0.65">
+              <span class="tune-value" id="tv-image-scale">0.65</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">factsTransitionDuration</span>
+              <input class="tune-slider" type="range" id="t-facts-transition" min="100" max="600" step="10" value="300">
+              <span class="tune-value" id="tv-facts-transition">300</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── U5 · Anchor Menu (inherited, collapsed) ── -->
+        <div class="scope-block inherited" id="scope-u5">
+          <div class="scope-header" data-scope="u5">
+            <span class="scope-title">inherited · u5 anchor menu</span>
+            <div class="scope-controls">
+              <button class="scope-reset-btn" data-reset="u5">defaults</button>
+              <span class="scope-toggle-btn" data-arrow="u5">▸</span>
+            </div>
+          </div>
+          <div class="scope-rows collapsed" id="rows-u5">
+            <div class="tune-row">
+              <span class="tune-label">menuOpenDuration</span>
+              <input class="tune-slider" type="range" id="t-menu-open" min="50" max="500" step="10" value="200">
+              <span class="tune-value" id="tv-menu-open">200</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">menuBackdropOpacity</span>
+              <input class="tune-slider" type="range" id="t-menu-backdrop" min="0.10" max="1.0" step="0.05" value="0.75">
+              <span class="tune-value" id="tv-menu-backdrop">0.75</span>
+            </div>
+            <div class="tune-row">
+              <span class="tune-label">drawerSlideDuration</span>
+              <input class="tune-slider" type="range" id="t-drawer-slide" min="50" max="400" step="10" value="150">
+              <span class="tune-value" id="tv-drawer-slide">150</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Fixture: scroll delta simulation ── -->
+        <div class="fixture-section">
+          <div class="fixture-title">fixture · scroll delta driver</div>
+
+          <!-- Auto-oscillate toggle -->
+          <div class="fixture-row">
+            <span class="fixture-label">auto-oscillate</span>
+            <input type="checkbox" id="f-auto" checked>
+          </div>
+
+          <!-- Auto-oscillate controls (visible when auto is on) -->
+          <div id="fixture-auto-section">
+            <div class="fixture-row" style="margin-top: 4px;">
+              <span class="fixture-label">osc speed</span>
+              <input class="fixture-slider" type="range" id="f-osc-speed" min="0.1" max="3.0" step="0.1" value="0.5">
+              <span class="fixture-value" id="fv-osc-speed">0.50</span>
+            </div>
+            <div class="fixture-row" style="margin-top: 4px;">
+              <span class="fixture-label">amplitude (px)</span>
+              <input class="fixture-slider" type="range" id="f-osc-amp" min="50" max="600" step="10" value="200">
+              <span class="fixture-value" id="fv-osc-amp">200</span>
+            </div>
+          </div>
+
+          <!-- Manual offset control (visible when auto is off) -->
+          <div id="fixture-manual-section" style="display: none;">
+            <div class="fixture-row" style="margin-top: 4px;">
+              <span class="fixture-label">offset (px)</span>
+              <input class="fixture-slider" type="range" id="f-manual" min="-600" max="600" step="10" value="0">
+              <span class="fixture-value" id="fv-manual">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div id="tuning-footer">
+          <button class="footer-btn" id="btn-refresh">refresh</button>
+          <div class="footer-btns">
+            <button class="footer-btn" id="btn-reset-all">reset all defaults</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="shared/fixture.js"></script>
+  <script src="shared/tuning-panel.js"></script>
+  <script src="spike.js"></script>
+</body>
+</html>
