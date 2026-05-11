@@ -86,7 +86,7 @@ Rules the codebase enforces as of current state. Each links to its ADR where one
 | Phase 4 — Polish | 14–19 | U6 star field, mobile testing, performance audit, change-state animations, demo polish | in progress |
 | Phase 5 — Hosting & Caching | 20–22 | Rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review | not started |
 | Phase 6 — Image Fidelity | 23–24 | Image representation consistency, image display refinement | not started |
-| Phase 7 — Developer Tooling | 25–26 | Tuning panel independence, tuning panel export & return prompt | not started |
+| Phase 7 — Developer Tooling | 25–26 | Tuning panel independence, tuning panel export & return prompt | in progress |
 
 Phase 4 pre-build declarations live in `docs/todo/`.
 

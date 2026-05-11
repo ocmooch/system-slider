@@ -4,12 +4,47 @@
 
 ## Structure
 
-- **Current spike block** — expanded, full opacity. Contains only feel values this spike introduces.
-- **Inherited spike blocks** — one per prior feel-dependent spike, collapsed, 50% opacity. Labeled `inherited · {spike-id} {spike-name}`. Adjustable when expanded; changes are local to this artifact instance only.
-- **Fixture section** — array size slider and anchor position stepper.
+The tuning panel is a standalone module at `artifacts/tuning-panel/` (`panel.css`, `panel.js`). New spikes load it and declare their scopes programmatically. Existing artifacts use the legacy inline markup pattern — both are valid.
+
+### New spike pattern
+
+In the artifact `<head>`:
+```html
+<link rel="stylesheet" href="../tuning-panel/panel.css">
+<script src="../tuning-panel/panel.js"></script>
+```
+
+At the **top level** of `spike.js` (before DOMContentLoaded), register scopes current-first:
+```js
+TuningPanel.register({
+  id: 'u6',
+  label: 'u6 · star field canvas',
+  current: true,   // expanded, full opacity; omit or false for inherited
+  controls: [
+    { type: 'toggle',  id: 't-enable',  label: 'ENABLE_STAR_FIELD', default: true,  onChange: v => { ... } },
+    { type: 'section', label: 'star density' },
+    { type: 'slider',  id: 't-count-0', label: 'starCount[0] foreground',
+      min: 5, max: 400, step: 1, decimals: 0, default: 100, onChange: v => { ... } },
+  ]
+});
+```
+
+The panel builds and mounts its own HTML on DOMContentLoaded. No `initTuningToggle()` or `initScopeCollapse()` calls are needed.
+
+**Control types:** `slider` (range input + live value display), `toggle` (checkbox), `section` (label row, no id).
+
+### App integration
+
+The same panel design is available in the running Next.js app as a fixed overlay via `app/components/dev/TuningPanel.tsx`, backed by `TuningProvider` + `useTuning()`. Active when `NEXT_PUBLIC_DEV_TOOLS=true`. Currently covers U6 star field values; extended as Phase 7 retrofit proceeds.
+
+### Scope organization
+
+- **Current spike block** — `current: true`, expanded, full opacity. Contains only the feel values this spike introduces.
+- **Inherited spike blocks** — `current: false`, collapsed, 50% opacity. Labeled `inherited · {spike-id} {spike-name}`. Adjustable when expanded; changes are local to this artifact instance only.
+- **Fixture section** — array size slider and anchor position stepper. Not yet in the programmatic API; legacy artifacts implement inline.
 - **Footer** — Refresh and Reset all defaults buttons.
 
-Each spike exposes only the values it introduced. Changing an inherited value in a later artifact does not propagate back to the originating spike. This is an intentional affordance for testing feel interactions across spikes.
+Each spike exposes only the values it introduced. Changing an inherited value in a later artifact does not propagate back to the originating spike — intentional affordance for testing feel interactions across spikes.
 
 Artifacts are static snapshots. When confirmed feel values change, prior artifacts become stale. `feel-values.md` is the single source of truth; re-engaging a prior spike requires generating a fresh artifact from current values.
 
