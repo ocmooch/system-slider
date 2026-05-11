@@ -1,21 +1,33 @@
 'use client'
 
-import { useState, useRef, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from 'react'
 import { useAppDispatch } from '@/app/state/AppStateProvider'
 import type { AppEntry, SpectrumState } from '@/app/state/types'
 import type { SpectrumResponse } from '@/lib/spectrum/types'
+import StarField from './StarField'
+import { useTuning } from '@/app/hooks/useTuning'
 
 type Phase = 'idle' | 'validating' | 'corrected' | 'ambiguous' | 'building'
 
 export default function InputFlow() {
   const dispatch = useAppDispatch()
   const inputRef = useRef<HTMLInputElement>(null)
+  const tuning = useTuning()
 
   const [phase, setPhase] = useState<Phase>('idle')
   const [raw, setRaw] = useState('')
   const [corrected, setCorrected] = useState('')
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
+
+  // Slow ambient drift for the star field on the input screen.
+  const driftRef = useRef(0)
+  useEffect(() => {
+    let rafId: number
+    function step() { driftRef.current += 0.3; rafId = requestAnimationFrame(step) }
+    rafId = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(rafId)
+  }, [])
 
   async function handleSubmit(concept: string) {
     const trimmed = concept.trim()
@@ -117,112 +129,81 @@ export default function InputFlow() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
-  const containerStyle: React.CSSProperties = {
-    position: 'fixed',
-    inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'var(--bg-deep)',
-  }
-
-  const cardStyle: React.CSSProperties = {
-    width: '100%',
-    maxWidth: 420,
-    padding: 32,
-    background: 'var(--bg-card)',
-    border: '1px solid var(--border-subtle)',
-    borderRadius: 16,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 20,
-  }
+  let content: React.ReactNode
 
   if (phase === 'corrected') {
-    return (
-      <div style={containerStyle}>
-        <div style={cardStyle}>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Did you mean:
-          </div>
-          <div style={{
-            fontSize: 22,
-            fontWeight: 600,
-            color: 'var(--text-primary)',
-            padding: '12px 16px',
-            background: 'var(--bg-surface)',
-            borderRadius: 8,
-            border: '1px solid var(--border-active)',
-          }}>
-            {corrected}
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button
-              onClick={() => buildSpectrum(corrected)}
-              style={primaryButtonStyle}
-            >
-              Yes, use this
-            </button>
-            <button
-              onClick={() => { setCorrected(''); setPhase('idle'); setTimeout(() => inputRef.current?.focus(), 50) }}
-              style={secondaryButtonStyle}
-            >
-              No, retype
-            </button>
-          </div>
+    content = (
+      <div style={cardStyle}>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+          Did you mean:
         </div>
-      </div>
-    )
-  }
-
-  if (phase === 'ambiguous') {
-    return (
-      <div style={containerStyle}>
-        <div style={cardStyle}>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Which do you mean?
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {suggestions.map(s => (
-              <button
-                key={s}
-                onClick={() => buildSpectrum(s)}
-                style={{
-                  ...secondaryButtonStyle,
-                  textAlign: 'left',
-                  padding: '10px 14px',
-                }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+        <div style={{
+          fontSize: 22,
+          fontWeight: 600,
+          color: 'var(--text-primary)',
+          padding: '12px 16px',
+          background: 'var(--bg-surface)',
+          borderRadius: 8,
+          border: '1px solid var(--border-active)',
+        }}>
+          {corrected}
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
           <button
-            onClick={() => { setSuggestions([]); setPhase('idle'); setTimeout(() => inputRef.current?.focus(), 50) }}
-            style={{ ...secondaryButtonStyle, fontSize: 12, color: 'var(--text-tertiary)' }}
+            onClick={() => buildSpectrum(corrected)}
+            style={primaryButtonStyle}
           >
-            ← Back
+            Yes, use this
+          </button>
+          <button
+            onClick={() => { setCorrected(''); setPhase('idle'); setTimeout(() => inputRef.current?.focus(), 50) }}
+            style={secondaryButtonStyle}
+          >
+            No, retype
           </button>
         </div>
       </div>
     )
-  }
-
-  if (phase === 'building') {
-    return (
-      <div style={containerStyle}>
-        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
-          <div style={spinnerStyle} />
-          <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-            Building spectrum…
-          </div>
+  } else if (phase === 'ambiguous') {
+    content = (
+      <div style={cardStyle}>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+          Which do you mean?
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {suggestions.map(s => (
+            <button
+              key={s}
+              onClick={() => buildSpectrum(s)}
+              style={{
+                ...secondaryButtonStyle,
+                textAlign: 'left',
+                padding: '10px 14px',
+              }}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => { setSuggestions([]); setPhase('idle'); setTimeout(() => inputRef.current?.focus(), 50) }}
+          style={{ ...secondaryButtonStyle, fontSize: 12, color: 'var(--text-tertiary)' }}
+        >
+          ← Back
+        </button>
+      </div>
+    )
+  } else if (phase === 'building') {
+    content = (
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+        <div style={spinnerStyle} />
+        <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+          Building spectrum…
         </div>
       </div>
     )
-  }
-
-  return (
-    <div style={containerStyle}>
+  } else {
+    content = (
       <div style={cardStyle}>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
           system-slider
@@ -255,11 +236,39 @@ export default function InputFlow() {
           {phase === 'validating' ? 'Validating…' : 'Explore'}
         </button>
       </div>
+    )
+  }
+
+  return (
+    <div style={containerStyle}>
+      {tuning.enableStarField && <StarField scrollOffsetRef={driftRef} />}
+      {content}
     </div>
   )
 }
 
 // ── Shared styles ─────────────────────────────────────────────────────────
+
+const containerStyle: React.CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  background: 'var(--bg-deep)',
+}
+
+const cardStyle: React.CSSProperties = {
+  width: '100%',
+  maxWidth: 420,
+  padding: 32,
+  background: 'var(--bg-card)',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 16,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 20,
+}
 
 const inputStyle: React.CSSProperties = {
   width: '100%',

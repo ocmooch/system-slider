@@ -62,7 +62,7 @@ button:focus-visible {
 
 /* ── Dev tuning panel (Phase 7 — active when NEXT_PUBLIC_DEV_TOOLS=true) ── */
 
-#dev-tuning-wrap { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9999; }
+#dev-tuning-wrap { position: fixed; bottom: 0; left: 0; z-index: 9999; width: min(480px, calc(100vw - 200px)); }
 #tuning-bar { padding: 0 24px 16px; background: var(--bg-deep); }
 #tuning-toggle {
   display: inline-flex; align-items: center; gap: 6px;

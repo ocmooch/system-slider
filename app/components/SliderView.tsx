@@ -9,7 +9,8 @@ import EntryCard from './EntryCard'
 import SliderChrome from './SliderChrome'
 import AnchorMenu from './AnchorMenu'
 import StarField from './StarField'
-import { ENTRY_WIDTH, ENTRY_STRIDE, ENABLE_STAR_FIELD } from '@/app/constants'
+import { ENTRY_WIDTH, ENTRY_STRIDE } from '@/app/constants'
+import { useTuning } from '@/app/hooks/useTuning'
 
 const HALF_ENTRY = ENTRY_WIDTH / 2   // 130
 const ENTRY_GAP = ENTRY_STRIDE - ENTRY_WIDTH  // 64
@@ -17,6 +18,7 @@ const ENTRY_GAP = ENTRY_STRIDE - ENTRY_WIDTH  // 64
 export default function SliderView() {
   const { entries, spectrum, ui } = useAppState()
   const dispatch = useAppDispatch()
+  const tuning = useTuning()
 
   const [portrait, setPortrait] = useState(false)
   useEffect(() => {
@@ -112,7 +114,7 @@ export default function SliderView() {
         {...stageHandlers}
       >
         {/* Star field canvas — first child so DOM order places it behind the entry track */}
-        {ENABLE_STAR_FIELD && <StarField scrollOffsetRef={scrollOffsetRef} />}
+        {tuning.enableStarField && <StarField scrollOffsetRef={scrollOffsetRef} />}
 
         {/*
           Two-element centering approach:
