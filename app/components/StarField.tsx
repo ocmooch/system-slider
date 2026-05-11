@@ -1,9 +1,8 @@
 'use client'
 
 import { useRef, useEffect } from 'react'
-import {
-  STAR_LAYERS, STAR_COUNT, STAR_LAYER_SPEEDS, STAR_RADII, STAR_OPACITIES,
-} from '@/app/constants'
+import { STAR_LAYERS } from '@/app/constants'
+import { useTuning } from '@/app/hooks/useTuning'
 
 interface Props {
   scrollOffsetRef: React.MutableRefObject<number>
@@ -11,6 +10,22 @@ interface Props {
 
 export default function StarField({ scrollOffsetRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const tuning    = useTuning()
+
+  // Refs let the RAF loop read the latest tuning values without restarting.
+  const speedsRef    = useRef(tuning.starLayerSpeeds)
+  const radiiRef     = useRef(tuning.starRadii)
+  const opacitiesRef = useRef(tuning.starOpacities)
+  const countRef     = useRef(tuning.starCount)
+  const needsReinitRef = useRef(false)
+
+  useEffect(() => { speedsRef.current    = tuning.starLayerSpeeds },   [tuning.starLayerSpeeds])
+  useEffect(() => { radiiRef.current     = tuning.starRadii },         [tuning.starRadii])
+  useEffect(() => { opacitiesRef.current = tuning.starOpacities },     [tuning.starOpacities])
+  useEffect(() => {
+    countRef.current     = tuning.starCount
+    needsReinitRef.current = true
+  }, [tuning.starCount])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -23,7 +38,7 @@ export default function StarField({ scrollOffsetRef }: Props) {
 
     function initStars() {
       layers = Array.from({ length: STAR_LAYERS }, (_, li) =>
-        Array.from({ length: STAR_COUNT[li] }, () => ({
+        Array.from({ length: countRef.current[li] }, () => ({
           x: Math.random() * canvas!.width,
           y: Math.random() * canvas!.height,
         }))
@@ -31,7 +46,7 @@ export default function StarField({ scrollOffsetRef }: Props) {
     }
 
     function resize() {
-      canvas!.width = window.innerWidth
+      canvas!.width  = window.innerWidth
       canvas!.height = window.innerHeight
       initStars()
     }
@@ -47,6 +62,11 @@ export default function StarField({ scrollOffsetRef }: Props) {
       const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016
       lastTs = ts
 
+      if (needsReinitRef.current) {
+        initStars()
+        needsReinitRef.current = false
+      }
+
       const currentOffset = scrollOffsetRef.current
       // delta: how far scroll moved this frame
       // star.x -= delta * mult: rightward scroll (positive delta) moves stars left,
@@ -58,22 +78,23 @@ export default function StarField({ scrollOffsetRef }: Props) {
 
       for (let li = 0; li < STAR_LAYERS; li++) {
         if (!layers[li]) continue
-        const mult = STAR_LAYER_SPEEDS[li]
-        const r    = STAR_RADII[li]
+        const mult = speedsRef.current[li]
+        const r    = radiiRef.current[li]
         // One path per layer — one fill() call vs. N fill() calls per star
         ctx!.beginPath()
         for (const star of layers[li]) {
           star.x -= delta * mult
-          if (star.x < 0)              star.x += canvas!.width
-          if (star.x > canvas!.width)  star.x -= canvas!.width
+          if (star.x < 0)             star.x += canvas!.width
+          if (star.x > canvas!.width) star.x -= canvas!.width
           // moveTo arc start prevents implicit connecting line between stars
           ctx!.moveTo(star.x + r, star.y)
           ctx!.arc(star.x, star.y, r, 0, Math.PI * 2)
         }
-        ctx!.fillStyle = `rgba(255,255,255,${STAR_OPACITIES[li]})`
+        ctx!.fillStyle = `rgba(255,255,255,${opacitiesRef.current[li]})`
         ctx!.fill()
       }
 
+      void dt  // dt available for future frame-rate-based effects
       rafId = requestAnimationFrame(tick)
     }
 
@@ -91,7 +112,7 @@ export default function StarField({ scrollOffsetRef }: Props) {
       clearTimeout(resizeTimer)
       window.removeEventListener('resize', onResize)
     }
-  }, []) // empty deps — runs once on mount; scrollOffsetRef is a stable ref
+  }, []) // empty deps — RAF starts once on mount; tuning is read via refs
 
   return (
     <canvas

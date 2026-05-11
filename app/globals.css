@@ -59,3 +59,49 @@ button:focus-visible {
   outline: 1px solid var(--border-active);
   outline-offset: 2px;
 }
+
+/* ── Dev tuning panel (Phase 7 — active when NEXT_PUBLIC_DEV_TOOLS=true) ── */
+
+#dev-tuning-wrap { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9999; }
+#tuning-bar { padding: 0 24px 16px; background: var(--bg-deep); }
+#tuning-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; font-size: 11px;
+  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  color: var(--text-dim); background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); border-radius: 6px;
+  cursor: pointer; letter-spacing: 0.03em;
+  transition: color 0.15s, border-color 0.15s;
+}
+#tuning-toggle:hover { color: var(--text-tertiary); border-color: var(--border-active); }
+#tuning-panel {
+  max-height: 0; overflow: hidden; opacity: 0; margin-top: 0;
+  transition: max-height 0.3s ease, margin 0.3s ease, opacity 0.2s ease;
+}
+#tuning-panel.open { max-height: 60vh; overflow-y: auto; opacity: 1; margin-top: 10px; }
+#tuning-inner { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; overflow: hidden; }
+.scope-block { padding: 12px 16px 10px; }
+.scope-block + .scope-block { border-top: 1px solid var(--border-subtle); }
+.scope-block.inherited { opacity: 0.5; }
+.scope-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; cursor: pointer; }
+.scope-title { font-size: 10px; font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace; color: var(--text-dim); letter-spacing: 0.05em; text-transform: uppercase; }
+.scope-title.current { color: var(--text-tertiary); }
+.scope-controls { display: flex; align-items: center; gap: 8px; }
+.scope-toggle-btn { font-size: 10px; font-family: 'SF Mono', monospace; color: var(--text-dim); background: none; border: none; cursor: pointer; padding: 0; }
+.scope-reset-btn { font-size: 10px; font-family: 'SF Mono', monospace; color: var(--text-dim); background: none; border: 1px solid var(--border-subtle); border-radius: 4px; padding: 2px 8px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.scope-reset-btn:hover { color: var(--text-tertiary); border-color: var(--border-active); }
+.scope-rows { overflow: hidden; transition: max-height 0.2s ease, opacity 0.15s ease; }
+.scope-rows.collapsed { max-height: 0; opacity: 0; }
+.scope-rows.expanded { max-height: 600px; opacity: 1; }
+.tune-section { font-size: 10px; font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace; color: var(--text-dim); letter-spacing: 0.04em; text-transform: uppercase; padding: 6px 0 2px; }
+.tune-row { display: flex; align-items: center; gap: 12px; height: 28px; }
+.tune-label { font-size: 11px; font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace; color: var(--text-tertiary); width: 240px; flex-shrink: 0; letter-spacing: 0.02em; }
+.tune-slider { flex: 1; height: 3px; -webkit-appearance: none; appearance: none; background: var(--chrome-track); border-radius: 2px; outline: none; cursor: pointer; }
+.tune-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text-secondary); cursor: grab; }
+.tune-value { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); width: 52px; text-align: right; flex-shrink: 0; transition: color 0.15s; }
+.tune-value.changed { color: var(--text-primary); }
+.tune-toggle { width: 14px; height: 14px; cursor: pointer; accent-color: var(--text-secondary); }
+#tuning-footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); gap: 8px; }
+.footer-btn { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-dim); background: none; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 4px 12px; cursor: pointer; letter-spacing: 0.02em; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+.footer-btn:hover { color: var(--text-tertiary); border-color: var(--border-active); }
+.footer-btns { display: flex; gap: 8px; }
