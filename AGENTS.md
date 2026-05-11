@@ -38,7 +38,8 @@ artifacts/
 .claude/skills/artifact-standards/   — Scaffold documentation and feel-values table
 docs/adr/                            — Architecture Decision Records
 docs/decisions/                      — Session-level implementation calls log
-docs/spec.md                         — App specification: interfaces, types, constants, status, invariants (primary reference)
+docs/spec.md                         — Spec hub: Doc Map, Overview, Key Invariants, Status (always-loaded)
+docs/spec/                           — Spec modules (components, architecture, data, maintenance) — on-demand
 docs/architecture.md                 — Adapter doctrine, scroll principles, verified contracts, integration debugging
 docs/architecture/api.md             — API design, JSON schema, image sourcing, loading strategy
 docs/_progress.md                    — Living component tracking (statuses, session notes, provisional contracts)
@@ -49,14 +50,9 @@ docs/roadmap.md                      — Phase-by-phase development sequence and
 
 @./docs/spec.md
 
-`docs/spec.md` is loaded in full above. It is the canonical reference for component interfaces, data types, API contracts, configuration constants, key invariants, and build status. Each component section (U1–U6, S1–S5, A1–A3) ends with **See also** links. Full-file references are bare paths — read with `Read` and no parameters. Windowed reads include `[offset=N, limit=M]` (both values, offset ≥ 1) — currently only `docs/architecture.md [offset=25, limit=28]`.
+`docs/spec.md` is the always-loaded spec **hub**. It contains the **Doc Map** (the routing table for everything else), the project Overview, Key Invariants, and Development Status. Detailed reference content — component contracts (U1–U6), API routes (A1–A3), state shape, types, constants — lives in modules under `docs/spec/` and is read on demand via the Doc Map. Adjacent docs (`docs/roadmap.md`, `docs/_progress.md`, `docs/architecture.md`, `docs/architecture/api.md`, `docs/methodology.md`, `docs/adr/`) are also routed through the Doc Map — always check the hub's Doc Map before grep-walking the tree.
 
-## Architecture reference
-
-`docs/architecture.md` covers adapter pattern doctrine, scroll implementation principles, verified adapter contracts, and integration debugging protocol.
-
-**Read when:** adapter boundary work; contract design or promotion; integration debugging.  
-**Skip for:** component implementation work (use `docs/spec.md` for component detail instead).
+See also links use bare paths for full-file reads; windowed reads include `[offset=N, limit=M]` (both values, offset ≥ 1).
 
 ## Commands
 

@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 3 complete. All steps 10–13 done. Phase 4 (polish) next. Phase 5 (hosting & caching) planned.
+**Current position:** Phase 3 complete. Phase 4 (polish) in progress — Step 15 (U6 star field) complete. Steps 16–18 next. Phase 5 (hosting & caching) planned.
 
 ---
 
@@ -59,7 +59,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | Step | Work | Status |
 |---|---|---|
 | 14 | Sort view in AnchorMenu + axis-area indicator (U5 extension) | spike complete |
-| 15 | Star field canvas (U6) | not started — defer until MDS verified |
+| 15 | Star field canvas (U6) | spike complete |
 | 16 | Mobile testing pass | not started |
 | 17 | Performance audit | not started |
 | 18 | Demo polish pass | not started |
@@ -68,6 +68,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 
 **Phase 4 notes:**
 - Step 14 (U5 sort view): All four sort states verified (actions → sort → apply → back). Active sort indicated in sort view (✓) and actions list (sub-label). Axis-area Treatment B (label replacement with ↕ prefix) implemented and confirmed. Menu closes on APPLY_SORT/CLEAR_SORT per spec. Entry reorder driven by `SortOption.entry_order` per ADR-013. See `artifacts/u5-sort-view/pre-build.md` and `docs/_progress.md` U5 extension notes.
+- Step 15 (U6 star field): Vanilla canvas parallax background with three depth layers scrolling at different rates driven by scroll delta from `useSliderScroll`. Canvas positioned via DOM order (first child of stage); batched fill per layer (not per star) for performance. Spike artifact complete with all four exit conditions confirmed and feel values locked in. Integration complete — `ENABLE_STAR_FIELD` toggle in place. See `artifacts/u6-star-field/` and `docs/_progress.md` U6 notes.
 
 ---
 

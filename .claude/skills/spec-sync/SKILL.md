@@ -26,47 +26,54 @@ Does NOT trigger for: spike artifact files (`.html`, `spike.css`, `spike.js`), d
 
 ## File-to-Component Map
 
-| File path | Component ID | Spec section |
-|---|---|---|
-| `app/hooks/useSliderScroll.ts` | U1 | `### U1 — Scroll Engine` |
-| `app/components/SliderChrome.tsx` | U2 | `### U2 — Slider Chrome` |
-| `app/components/EntryCard.tsx` | U3 | `### U3 — Entry Card` |
-| `app/components/InputFlow.tsx` | U4 | `### U4 — Input Flow` |
-| `app/components/AnchorMenu.tsx` | U5 | `### U5 — Anchor Menu` |
-| Star field file (TBD) | U6 | `### U6 — Star Field Canvas` |
-| `app/constants.ts` | S1 | `### S1 — Constants`, Section 8 |
-| `app/state/types.ts`, `app/state/reducer.ts`, `app/state/AppStateProvider.tsx` | S2 | `### S2 — State Management`, Section 3 |
-| `app/hooks/useFactsQueue.ts` | S3 | `### S3 — Request Queue` |
-| `lib/images/fetchEntryImage.ts`, `app/hooks/useImageLoader.ts` | S4 | `### S4 — Image Sourcing` |
-| `lib/spectrum/cache.ts`, `lib/spectrum/generate.ts` | S5 | `### S5 — Server-side Cache` |
-| `lib/spectrum/types.ts` | A2, S5 | `### A2`, Section 7 |
-| `app/api/validate/route.ts`, `lib/validate/` | A1 | `### A1 — POST /api/validate` |
-| `app/api/spectrum/route.ts`, `lib/spectrum/` | A2 | `### A2 — POST /api/spectrum` |
-| `app/api/facts/route.ts`, `lib/facts/` | A3 | `### A3 — POST /api/facts` |
+The spec is split: `docs/spec.md` is the always-loaded hub (Doc Map, Overview, Key Invariants, Development Status). Detailed content lives in modules under `docs/spec/` and must be **read on demand** before drafting changes.
+
+| File path | Component ID | Module file | Spec section heading |
+|---|---|---|---|
+| `app/hooks/useSliderScroll.ts` | U1 | `docs/spec/components.md` | `### U1 — Scroll Engine` |
+| `app/components/SliderChrome.tsx` | U2 | `docs/spec/components.md` | `### U2 — Slider Chrome` |
+| `app/components/EntryCard.tsx` | U3 | `docs/spec/components.md` | `### U3 — Entry Card` |
+| `app/components/InputFlow.tsx` | U4 | `docs/spec/components.md` | `### U4 — Input Flow` |
+| `app/components/AnchorMenu.tsx` | U5 | `docs/spec/components.md` | `### U5 — Anchor Menu` |
+| `app/components/StarField.tsx` | U6 | `docs/spec/components.md` | `### U6 — Star Field Canvas` |
+| `app/constants.ts` | S1 | `docs/spec/architecture.md` + `docs/spec/data.md` | `### S1 — Constants & Schema`, `## Constants` table |
+| `app/state/types.ts`, `app/state/reducer.ts`, `app/state/AppStateProvider.tsx` | S2 | `docs/spec/architecture.md` + `docs/spec/data.md` | `### S2 — State Management`, `## State` |
+| `app/hooks/useFactsQueue.ts` | S3 | `docs/spec/architecture.md` | `### S3 — Request Queue` |
+| `lib/images/fetchEntryImage.ts`, `app/hooks/useImageLoader.ts` | S4 | `docs/spec/architecture.md` | `### S4 — Image Sourcing` |
+| `lib/spectrum/cache.ts`, `lib/spectrum/generate.ts` | S5 | `docs/spec/architecture.md` | `### S5 — Server-side Cache` |
+| `lib/spectrum/types.ts` | A2, S5 | `docs/spec/architecture.md` + `docs/spec/data.md` | `### A2`, `## Data Types` |
+| `app/api/validate/route.ts`, `lib/validate/` | A1 | `docs/spec/architecture.md` | `### A1 — POST /api/validate` |
+| `app/api/spectrum/route.ts`, `lib/spectrum/` | A2 | `docs/spec/architecture.md` | `### A2 — POST /api/spectrum` |
+| `app/api/facts/route.ts`, `lib/facts/` | A3 | `docs/spec/architecture.md` | `### A3 — POST /api/facts` |
+
+Changes that affect Key Invariants, Development Status, or the Doc Map itself touch the hub (`docs/spec.md`) directly. All other content edits land in the relevant module file.
 
 ---
 
 ## Evaluation Process
 
-### Step 1 — Identify affected sections
+### Step 1 — Identify affected sections, then load the right files
 
-Match each changed file against the file-to-component map to determine which spec.md sections are affected. spec.md is already loaded in full — reference it directly from session context.
+Match each changed file against the file-to-component map to determine which module(s) and section(s) are affected. The hub (`docs/spec.md`) is already in session context — its Doc Map, Key Invariants, and Development Status are available without a `Read`. **Module content is not in context** — read the relevant module file(s) listed in the map column before drafting any change.
+
+If a change touches a Key Invariant, the Development Status matrix, or the Doc Map itself, also work in the hub. Otherwise the change is module-internal.
 
 ### Step 2 — Assess spec impact
 
-Compare what changed against the warranted-change criteria from spec.md Section 11:
+Compare what changed against the warranted-change criteria in `docs/spec/maintenance.md`:
 
-| Change type | Warranted? | Affected spec sections |
+| Change type | Warranted? | Where it lands |
 |---|---|---|
-| Interface/signature change | Yes | Component section + Section 7 if type |
-| Status change | Yes | Component section (Status field), Section 10 |
-| Constant value changed | Yes | Section 8 table + component section |
-| State shape changed | Yes | Section 3 (AppState/Actions) |
-| API request/response shape | Yes | Section 6 route block + Section 7 |
-| File added | Yes (See also) | All sections referencing the file |
-| File renamed | Yes (See also) | All sections referencing the old name |
-| File removed | Yes (See also) | All sections referencing the removed file |
-| Behavior change (no interface change) | Evaluate | Update if spec describes the behavior |
+| Interface/signature change | Yes | Component section in `components.md` (+ `data.md` § Data Types if a type changed) |
+| Status change | Yes | Component section (Status field) in the relevant module + hub Development Status matrix |
+| Constant value changed | Yes | `data.md` § Constants + the component section that names it |
+| State shape changed | Yes | `data.md` § State (AppState/Actions) |
+| API request/response shape | Yes | `architecture.md` route block (+ `data.md` § Data Types if a type changed) |
+| Key Invariant added or revised | Yes | Hub § Key Invariants |
+| File added | Yes (See also) | All module sections referencing the file |
+| File renamed | Yes (See also) | All module sections referencing the old name |
+| File removed | Yes (See also) | All module sections referencing the removed file |
+| Behavior change (no interface change) | Evaluate | Update if a module describes the behavior |
 | Code refactor (no behavior/interface change) | No | None |
 | Debugging fix with no spec impact | No | None |
 
@@ -105,10 +112,13 @@ For architecture.md Design Vision (U6 reference): offset=25, limit=28 — this i
 
 ### Step 5 — Calculate version bump
 
-- Minor bump (e.g., 1.1.0 → 1.2.0): component status change, new component added to plan
-- Patch bump (e.g., 1.1.0 → 1.1.1): constant value, contract level, data type, See also update
+The hub (`docs/spec.md`) holds the single canonical version for the whole spec, including all modules. Even module-only edits bump the version on the hub.
 
-Update the version line at the top of spec.md and the `Last updated` date.
+- Major bump (e.g., 1.x.x → 2.0.0): phase transition; structural rework of the hub-and-modules layout
+- Minor bump (e.g., 1.2.x → 1.3.0): component status change; new component added to plan
+- Patch bump (e.g., 1.2.1 → 1.2.2): constant value, contract level, data type, See also update; module-internal content edits with no contract change
+
+Update the version line and `Last updated` date at the top of `docs/spec.md`.
 
 ### Step 6 — Escalate to user
 
@@ -120,16 +130,17 @@ Present a consolidated proposal before applying anything. If multiple sections a
 spec-sync — proposed update
 
 What changed: [brief description of the code changes]
-Spec impact: [which Section 11 criterion applies]
-Version bump: X.X.X → Y.Y.Y (minor/patch)
+Spec impact: [which `docs/spec/maintenance.md` criterion applies]
+Version bump: X.X.X → Y.Y.Y (major/minor/patch)
 
 Affected sections:
-- ### U3 — Entry Card: [describe proposed spec change]
-- Section 8: [describe proposed change]
+- `docs/spec/components.md` § U3 — Entry Card: [describe proposed spec change]
+- `docs/spec/data.md` § Constants: [describe proposed change]
+- (and/or hub `docs/spec.md` § Development Status, § Key Invariants, § Doc Map)
 
 See also updates:
-- ### U3: `new/file.tsx` added (bare path — full-file reference)
-- ### A2: `old/path.ts` → `new/path.ts` (bare path, rename only)
+- U3: `new/file.tsx` added (bare path — full-file reference)
+- A2: `old/path.ts` → `new/path.ts` (bare path, rename only)
 (or "none")
 
 Proposed changes:
@@ -161,8 +172,8 @@ One of:
 
 ## Notes
 
-- spec.md is in full session context — load it directly, no grep or file read needed
+- The hub (`docs/spec.md`) is in full session context — Doc Map, Key Invariants, and Development Status are available without a read. Modules (`docs/spec/*.md`) are not — read them before drafting changes.
 - Never apply any change without explicit user approval — not even minor formatting fixes
-- If a session changed many components, one consolidated escalation covers all of them
+- If a session changed many components, one consolidated escalation covers all of them (across hub + modules if needed)
 - When uncertain whether a change is spec-worthy, escalate — the user declines if not needed
 - See also: full-file references are bare paths — no offset or limit. Only windowed reads (limit < total file lines) use `[offset=N, limit=M]`, with offset ≥ 1 and both values always present.
