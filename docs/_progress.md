@@ -145,7 +145,7 @@ Thumbnail trigger, menu overlay, and all menu actions.
 ---
 
 ### U6 — Star Field Canvas
-Parallax background. Working well from POC. Low priority — built last.
+Parallax background. Provides travel-through-space effect behind entry slider.
 
 **Scope:** Canvas star rendering, `STAR_LAYERS` depth layers, parallax offset driven by scroll delta, `ENABLE_STAR_FIELD` toggle
 
@@ -155,9 +155,9 @@ Parallax background. Working well from POC. Low priority — built last.
 
 **Dependencies:** U1 scroll engine (scroll delta exposure)
 
-**Status:** `not started` *(defer until MDS is verified)*
+**Status:** `spike complete`
 
-**Session notes:** —
+**Session notes:** Vanilla canvas star field implemented with three depth layers (foreground → background densities: 20, 100, 250 stars). Each layer moves at a distinct parallax rate (`[1.0, 0.5, 0.2]`) relative to scroll delta. RAF loop reads `scrollOffsetRef` (exposed from `useSliderScroll` at U1 integration) each frame and updates star positions via `star.x -= delta * layerSpeed`. Canvas positioned as first child of stage `<div>` via DOM order — no explicit z-index; renders behind entry track naturally. Performance optimization: one `ctx.fill()` per layer (batched), not per star. Canvas resizes on window resize (debounced 150ms) and reinitializes star positions. Confirmed feel values: `STAR_LAYERS` 3, `STAR_COUNT` [20, 100, 250], `STAR_LAYER_SPEEDS` [1.0, 0.5, 0.2], `STAR_RADII` [1.5, 1.2, 0.8], `STAR_OPACITIES` [0.6, 0.4, 0.3]. Toggle via `ENABLE_STAR_FIELD` constant (default `true`). Spike artifact complete with tuning panel and simulated scroll deltas; all four exit conditions verified. Integration: `app/components/StarField.tsx` imported and mounted in `SliderView.tsx`; `scrollOffsetRef` exposed from `useSliderScroll` and passed to StarField. No new adapter contracts — consumes existing scroll ref interface.
 
 ---
 

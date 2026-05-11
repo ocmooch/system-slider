@@ -68,7 +68,8 @@ Governed by the `contract-lifecycle` skill. Three stages:
 
 | What | Where |
 |---|---|
-| **App specification (interfaces, types, constants, status)** | **`docs/spec.md`** — auto-loaded every session via AGENTS.md |
+| **App spec hub (Doc Map, Overview, Key Invariants, Status)** | **`docs/spec.md`** — auto-loaded every session via AGENTS.md |
+| Spec detail modules (components, architecture, data, maintenance) | `docs/spec/*.md` — on-demand via the hub's Doc Map |
 | Component statuses, session notes, provisional contracts | `docs/_progress.md` |
 | Verified adapter contracts | `docs/architecture.md` — Adapter Contracts section |
 | Core architecture (always in context) | `docs/architecture.md` |
