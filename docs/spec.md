@@ -1,6 +1,6 @@
 # system-slider — App Specification (Hub)
 
-> Version 1.3.0 | Phase 4 — Polish (in progress) | Last updated 2026-05-11
+> Version 1.3.1 | Phase 4 — Polish (in progress) | Last updated 2026-05-11
 
 This file is the always-loaded spec hub. It contains the **Doc Map** (where to find anything), the project **Overview**, the **Key Invariants** (load-bearing rules the codebase enforces), and the current **Development Status**. Detailed reference content — component contracts, API routes, state, types, constants — lives in modules under `docs/spec/` and is loaded on demand using the Doc Map below.
 
@@ -43,7 +43,7 @@ system-slider is a horizontally-scrolling, snapping entry slider. The user types
 **Hosting:** Vercel  
 **Container:** Docker (`node:lts-slim`)
 
-**Current position:** Phase 3 (API Integration) complete. Phase 4 (Polish) in progress: U6 star field integrated; mobile testing, performance audit, demo polish remaining. Phase 5 (Hosting & Caching) planned: rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review.
+**Current position:** Phase 3 (API Integration) complete. Phase 4 (Polish) in progress: U6 star field integrated; mobile testing, performance audit, change-state animations, demo polish remaining. Phase 5 (Hosting & Caching) planned. Phase 6 (Image Fidelity) planned: image representation consistency, image display refinement. Phase 7 (Developer Tooling) planned: tuning panel independence, tuning panel export & return prompt.
 
 ---
 
@@ -83,8 +83,10 @@ Rules the codebase enforces as of current state. Each links to its ADR where one
 | Phase 1 — MDS Components | 4–7 | U1, U2, U3, assembly | complete |
 | Phase 2 — Feature Layer | 8–9 | U4, U5 | complete |
 | Phase 3 — API Integration | 10–13 | S4, A1–A3, S5, prompt engineering, S3 | complete |
-| Phase 4 — Polish | 14–17 | U6 star field, mobile testing, performance audit, demo polish | in progress |
-| Phase 5 — Hosting & Caching | 18–20 | Rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review | not started |
+| Phase 4 — Polish | 14–19 | U6 star field, mobile testing, performance audit, change-state animations, demo polish | in progress |
+| Phase 5 — Hosting & Caching | 20–22 | Rate limiting, Redis/Upstash cache swap, CACHE_MAX_SIZE review | not started |
+| Phase 6 — Image Fidelity | 23–24 | Image representation consistency, image display refinement | not started |
+| Phase 7 — Developer Tooling | 25–26 | Tuning panel independence, tuning panel export & return prompt | not started |
 
 Phase 4 pre-build declarations live in `docs/todo/`.
 
