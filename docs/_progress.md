@@ -163,6 +163,13 @@ Parallax background. Provides travel-through-space effect behind entry slider.
 
 ---
 
+### Phase 4 Step 16 — Mobile Testing Pass (Portrait Orientation)
+**Status:** `in progress`
+
+**Session notes (2026-05-12):** Portrait orientation support added to all core components. `useSliderScroll` detects viewport aspect ratio and exposes `portrait` flag; components adapt layout and scroll axis accordingly. `SliderChrome` positions vertically (right edge, center-aligned) on portrait; track/thumb dimensions and positioning swapped for vertical scrolling. `SliderView` computes portrait-specific entry dimensions (`ENTRY_HEIGHT_PORTRAIT`, `ENTRY_STRIDE_PORTRAIT`) and applies vertical centering. Scroll translateX/translateY axis selection handled via calculated scroll transform. Facts visibility refactored from manual toggle to derived state: `scrollIdle && transition === 'idle'` gates facts panel on settled scroll state, eliminating tap-based toggle. This change aligns with mobile UX where scroll settling indicates intent to read. PR #76 awaiting browser validation on real devices and landscape-to-portrait rotation behavior. Follow-up: test scroll momentum, chrome drag, and entry card interactions on iOS and Android mid-range devices before progressing to Step 17.
+
+---
+
 ### Phase 4 Step 18 — Change-State Animations
 Three change-state animations (sort FLIP shuffle, reframe cross-fade, initial-load skeleton fade-in) coexisting with the per-frame proximity RAF in `useSliderScroll`.
 
