@@ -8,6 +8,7 @@ export const DRAG_THRESHOLD = 8
 
 // Entry rendering — confirmed MDS feel values
 export const ENTRY_WIDTH = 260
+export const ENTRY_HEIGHT_PORTRAIT = 200
 export const ENTRY_STRIDE = 324
 export const ENTRY_STRIDE_PORTRAIT = 240
 export const SCALE_FALLOFF = 0.48

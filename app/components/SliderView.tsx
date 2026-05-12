@@ -11,11 +11,16 @@ import SkeletonCard from './SkeletonCard'
 import SliderChrome from './SliderChrome'
 import AnchorMenu from './AnchorMenu'
 import StarField from './StarField'
-import { ENTRY_WIDTH, ENTRY_STRIDE, SKELETON_MIN_DURATION, CROSSFADE_OUT_DURATION, CROSSFADE_IN_DURATION } from '@/app/constants'
+import {
+  ENTRY_WIDTH, ENTRY_HEIGHT_PORTRAIT, ENTRY_STRIDE, ENTRY_STRIDE_PORTRAIT,
+  SKELETON_MIN_DURATION, CROSSFADE_OUT_DURATION, CROSSFADE_IN_DURATION,
+} from '@/app/constants'
 import { useTuning } from '@/app/hooks/useTuning'
 
 const HALF_ENTRY = ENTRY_WIDTH / 2   // 130
+const HALF_ENTRY_HEIGHT_PORTRAIT = ENTRY_HEIGHT_PORTRAIT / 2  // 100
 const ENTRY_GAP = ENTRY_STRIDE - ENTRY_WIDTH  // 64
+const ENTRY_GAP_PORTRAIT = ENTRY_STRIDE_PORTRAIT - ENTRY_HEIGHT_PORTRAIT  // 40
 
 export default function SliderView() {
   const { entries, spectrum, ui } = useAppState()
@@ -34,6 +39,7 @@ export default function SliderView() {
 
   const {
     snappedIndex,
+    scrollIdle,
     trackRef,
     chromeThumbRef,
     chromeTrackRef,
@@ -49,8 +55,11 @@ export default function SliderView() {
     initialIndex: ui.activeIndex,
     portrait,
     onSnap: (index) => dispatch({ type: 'SET_ACTIVE_INDEX', index }),
-    onActiveTap: () => dispatch({ type: 'SET_FACTS_VISIBLE', visible: !ui.factsVisible }),
   })
+
+  // Facts visibility is derived: only when settled (no scroll movement, no transition).
+  // Out-of-center cards never show facts; in-center cards always show once their facts have loaded.
+  const factsVisible = scrollIdle && transition === 'idle'
 
   // renderSkeleton: true while skeleton cards should be in DOM
   const [renderSkeleton, setRenderSkeleton] = useState(transition === 'skeleton')
@@ -184,13 +193,21 @@ export default function SliderView() {
         {/*
           Two-element centering approach:
           - Outer div: positions first entry's center at the stage center (no JS touches this)
-          - Inner trackRef: JS writes translateX(-pos) each frame to scroll entries
+          - Inner trackRef: JS writes translateX(-pos) (landscape) or translateY(-pos) (portrait) each frame
         */}
         <div style={{
           position: 'absolute',
-          top: '50%',
-          left: `calc(50% - ${HALF_ENTRY}px)`,
-          transform: 'translateY(-50%)',
+          ...(portrait
+            ? {
+                top: `calc(50% - ${HALF_ENTRY_HEIGHT_PORTRAIT}px)`,
+                left: '50%',
+                transform: 'translateX(-50%)',
+              }
+            : {
+                top: '50%',
+                left: `calc(50% - ${HALF_ENTRY}px)`,
+                transform: 'translateY(-50%)',
+              }),
           pointerEvents: 'none',
         }}>
           <div
@@ -198,9 +215,10 @@ export default function SliderView() {
             data-transition={transition}
             style={{
               display: 'flex',
-              gap: ENTRY_GAP,
+              flexDirection: portrait ? 'column' : 'row',
+              gap: portrait ? ENTRY_GAP_PORTRAIT : ENTRY_GAP,
               alignItems: 'center',
-              // transform written by useSliderScroll each frame: translateX(-pos px)
+              // transform written by useSliderScroll each frame: translate(X|Y)(-pos px)
             }}
           >
             {renderSkeleton
@@ -210,7 +228,7 @@ export default function SliderView() {
                     key={entry.id}
                     entry={entry}
                     isActive={i === snappedIndex}
-                    factsVisible={ui.factsVisible}
+                    factsVisible={factsVisible}
                   />
                 ))
             }
@@ -224,6 +242,7 @@ export default function SliderView() {
         trackRef={chromeTrackRef}
         onThumbPointerDown={onThumbPointerDown}
         onTrackPointerDown={onTrackPointerDown}
+        portrait={portrait}
       />
 
       {/* Anchor menu */}
@@ -231,21 +250,6 @@ export default function SliderView() {
         onReturnToAnchor={() => snapTo(spectrum.anchorPosition - 1)}
       />
 
-      {/* Tap-to-toggle facts hint (shown briefly after first facts load) */}
-      {snappedIndex === ui.activeIndex && entries[snappedIndex]?.facts && !ui.factsVisible && (
-        <div style={{
-          position: 'absolute',
-          bottom: 72,
-          left: 0,
-          width: '100%',
-          textAlign: 'center',
-          fontSize: 11,
-          color: 'var(--text-dim)',
-          pointerEvents: 'none',
-        }}>
-          tap to read
-        </div>
-      )}
     </div>
   )
 }
