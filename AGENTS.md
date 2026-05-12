@@ -22,9 +22,11 @@
 ```
 app/
   api/                               — /validate (A1), /spectrum (A2), /facts (A3)
+  api/dev/tuning-export/             — POST /api/dev/tuning-export — disk write for tuning sessions (DEV_TOOLS only)
   components/                        — InputFlow (U4), SliderView, EntryCard (U3), SliderChrome (U2), AnchorMenu (U5)
-  hooks/                             — useSliderScroll (U1), useImageLoader, useFactsQueue (S3)
-  state/                             — AppStateProvider, reducer, types
+  components/dev/                    — TuningPanel (dev overlay; NEXT_PUBLIC_DEV_TOOLS=true)
+  hooks/                             — useSliderScroll (U1), useImageLoader, useFactsQueue (S3), useTuning
+  state/                             — AppStateProvider, reducer, types, TuningContext, AppConfigContext
   constants.ts                       — Named constants
   page.tsx                           — Root page (InputFlow | SliderView toggle)
 lib/
@@ -36,8 +38,10 @@ artifacts/
   shared/                            — base.css, components.css, tuning-panel.css/.js, fixture.js
   {spike-id}/                        — index.html, spike.css, spike.js (reference / re-entry)
 .claude/skills/artifact-standards/   — Scaffold documentation and feel-values table
+.claude/skills/tuning-export-handler/ — Skill: parse TuningExport JSON, route by status to correct action
 docs/adr/                            — Architecture Decision Records
 docs/decisions/                      — Session-level implementation calls log
+docs/tuning-sessions/                — Exported TuningExport JSON files from dev tuning sessions
 docs/spec.md                         — Spec hub: Doc Map, Overview, Key Invariants, Status (always-loaded)
 docs/spec/                           — Spec modules (components, architecture, data, maintenance) — on-demand
 docs/architecture.md                 — Adapter doctrine, scroll principles, verified contracts, integration debugging

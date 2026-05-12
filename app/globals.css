@@ -101,7 +101,31 @@ button:focus-visible {
 .tune-value { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); width: 52px; text-align: right; flex-shrink: 0; transition: color 0.15s; }
 .tune-value.changed { color: var(--text-primary); }
 .tune-toggle { width: 14px; height: 14px; cursor: pointer; accent-color: var(--text-secondary); }
-#tuning-footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); gap: 8px; }
+#tuning-footer { border-top: 1px solid var(--border-subtle); }
 .footer-btn { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-dim); background: none; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 4px 12px; cursor: pointer; letter-spacing: 0.02em; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
 .footer-btn:hover { color: var(--text-tertiary); border-color: var(--border-active); }
 .footer-btns { display: flex; gap: 8px; }
+
+/* ── Exit conditions ── */
+.exit-conditions { margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 8px; }
+.exit-conditions-label { font-size: 10px; font-family: 'SF Mono', monospace; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.exit-condition-row { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.ec-toggle { display: flex; gap: 3px; flex-shrink: 0; margin-top: 1px; }
+.ec-btn { font-size: 10px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border-subtle); background: none; color: var(--text-dim); cursor: pointer; font-family: 'SF Mono', monospace; transition: color 0.1s, border-color 0.1s; }
+.ec-btn.active-pass { border-color: #22c55e; color: #22c55e; }
+.ec-btn.active-fail { border-color: #f87171; color: #f87171; }
+.ec-label { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); flex: 1; line-height: 1.4; }
+.ec-note { width: 100%; margin-top: 4px; font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 4px 6px; resize: vertical; min-height: 44px; }
+.scope-badge { font-size: 9px; font-family: 'SF Mono', monospace; color: var(--text-dim); padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border-subtle); }
+.scope-badge.all-pass { color: #22c55e; border-color: #22c55e33; }
+.scope-badge.has-fail { color: #f87171; border-color: #f8717133; }
+
+/* ── Export footer ── */
+#export-section { display: flex; flex-direction: column; gap: 6px; }
+#export-status-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#export-status { font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 3px 6px; cursor: pointer; }
+#export-prompt { width: 100%; font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 6px 8px; resize: vertical; min-height: 56px; }
+#export-btn { font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-surface); border: 1px solid var(--border-active); border-radius: 4px; color: var(--text-secondary); padding: 4px 12px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+#export-btn:hover { color: var(--text-primary); border-color: var(--text-dim); }
+#export-confirm { font-size: 11px; font-family: 'SF Mono', monospace; color: #22c55e; margin-left: 8px; opacity: 0; transition: opacity 0.3s; }
+#export-confirm.visible { opacity: 1; }

@@ -160,3 +160,17 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **Density inversion: background denser than foreground** — confirmed feel values are STAR_COUNT = [20, 100, 250] (foreground → background). A sparse foreground with large, fast-moving stars reads as "close objects"; a dense, dim, slow background reads as "distant field." The conventional assumption (more in foreground) produces the wrong depth cue.
 
 **scrollOffsetRef typed as MutableRefObject<number>** — `position` in `useSliderScroll` is initialized `useRef(0)`, which returns `MutableRefObject<number>` (current is never null). Exposing it as `RefObject<number>` would introduce a spurious null check in StarField's tick function. MutableRefObject is the correct type for both the interface field and StarField's prop.
+
+## Phase 7 Step 26 — Tuning Panel Export & Exit Conditions
+
+**Exit conditions as first-class panel feature, not a post-session document** — Exit conditions are defined in code (static `SCOPE_EXIT_CONDITIONS` in `TuningPanel.tsx`, sourced from each spike's `pre-build.md`) and registered into `TuningContext` on mount. The developer evaluates them in the panel using tri-state toggles. This makes the evaluation session-native rather than requiring a separate document at export time.
+
+**Exit conditions in TuningContext, not a separate context** — Exit condition state lives alongside feel values in `TuningContext` / `TuningProvider`. The export needs both slices together; co-location avoids threading two contexts into the export action. Exit conditions reset independently of feel values (separate `RESET_EXIT_CONDITIONS` action).
+
+**Schema sentinel (`"schema": "tuning-export/v1"`) as routing key** — The skill detects the payload by this single field rather than by inference from structure. See ADR-014.
+
+**Auto-suggested status with developer override** — The panel computes a suggested `ExportStatus` from condition state and value drift; the developer can override via dropdown. This reduces friction for the common case while allowing correction when the heuristic is wrong (e.g. values changed but conditions still failing).
+
+**Clipboard primary, disk write secondary** — Clipboard always works; disk write via `/api/dev/tuning-export` is best-effort and fails silently. Session files land in `docs/tuning-sessions/` for longitudinal reference.
+
+**`values.defaults` in the export, not reconstructed by Claude** — The payload carries the default value for every changed key. Claude reads this field as the authoritative before-state rather than inferring from current codebase constants (which may have drifted).

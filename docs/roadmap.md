@@ -97,4 +97,4 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | Step | Work | Status |
 |---|---|---|
 | 25 | Tuning panel independence — extract tuning panel from spike artifacts into a standalone shared module, structured to be appended in-situ to staging or production builds without requiring artifact context | complete |
-| 26 | Tuning panel export & return prompt — export exit conditions (clipboard, alert, or TBD output); return prompt generation including user-adjusted feel values and optional free-text feedback field | not started |
+| 26 | Tuning panel export & return prompt — exit conditions as tri-state evaluator in panel; JSON export (schema: tuning-export/v1) capturing changed feel values, exit condition results, status, and optional prompt; clipboard copy + disk write to docs/tuning-sessions/; tuning-export-handler skill routes each status to the correct Claude action | complete |
