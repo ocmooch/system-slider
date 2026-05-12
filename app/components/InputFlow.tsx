@@ -111,6 +111,7 @@ export default function InputFlow() {
 
       dispatch({ type: 'SET_SPECTRUM', spectrum: spectrumState, entries })
       dispatch({ type: 'SET_INPUT_STATE', patch: { raw, corrected: concept } })
+      dispatch({ type: 'SET_TRANSITION', phase: 'skeleton' })
       dispatch({ type: 'SET_APP_PHASE', phase: 'slider' })
     } catch {
       setError('Failed to generate spectrum. Please try again.')

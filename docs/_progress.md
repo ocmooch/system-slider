@@ -4,6 +4,8 @@
 
 **Statuses:** `not started` · `in design` · `spike complete` · `built` · `integrated` · `verified`
 
+> **Note on `[DD]` tags below:** Headers and rows tagged `[DD]` or `[DD Session N]` mark entries that originated under the Directed Delegation protocol (deprecated 2026-05-12). Tags are preserved as historical record. Current sessions are governed by the `spec-interview` and `decision-log` skills — see `docs/methodology.md` "Lineage" section.
+
 ---
 
 ## Minimum Demonstrable Slice (MDS)
@@ -158,6 +160,25 @@ Parallax background. Provides travel-through-space effect behind entry slider.
 **Status:** `spike complete`
 
 **Session notes:** Vanilla canvas star field implemented with three depth layers (foreground → background densities: 20, 100, 250 stars). Each layer moves at a distinct parallax rate (`[1.0, 0.5, 0.2]`) relative to scroll delta. RAF loop reads `scrollOffsetRef` (exposed from `useSliderScroll` at U1 integration) each frame and updates star positions via `star.x -= delta * layerSpeed`. Canvas positioned as first child of stage `<div>` via DOM order — no explicit z-index; renders behind entry track naturally. Performance optimization: one `ctx.fill()` per layer (batched), not per star. Canvas resizes on window resize (debounced 150ms) and reinitializes star positions. Confirmed feel values: `STAR_LAYERS` 3, `STAR_COUNT` [20, 100, 250], `STAR_LAYER_SPEEDS` [1.0, 0.5, 0.2], `STAR_RADII` [1.5, 1.2, 0.8], `STAR_OPACITIES` [0.6, 0.4, 0.3]. Toggle via `ENABLE_STAR_FIELD` constant (default `true`). Spike artifact complete with tuning panel and simulated scroll deltas; all four exit conditions verified. Integration: `app/components/StarField.tsx` imported and mounted in `SliderView.tsx`; `scrollOffsetRef` exposed from `useSliderScroll` and passed to StarField. No new adapter contracts — consumes existing scroll ref interface.
+
+---
+
+### Phase 4 Step 18 — Change-State Animations
+Three change-state animations (sort FLIP shuffle, reframe cross-fade, initial-load skeleton fade-in) coexisting with the per-frame proximity RAF in `useSliderScroll`.
+
+**Scope:** FLIP-only sort shuffle (staggered, z-variance), reframe cross-fade with skeleton intermediate, initial-load skeleton→fade-in, reduced-motion path, CSS-variable composition with `@property`-registered `--flip-dx`. Excludes app integration (Phase B), animation library deps, mid-shuffle interrupt handling beyond pointer-events block.
+
+**Hardcoded test input:** 15-entry fixture pool (shared/fixture.js), simulated proximity RAF anchored to user-controlled scroll position.
+
+**Exit condition:** (1) FLIP shuffles smooth + staggered + no jitter; (2) skeleton appears within one frame of fade-out transitionend; (3) reduced-motion collapses durations + skips shuffle; (4) proximity scale/opacity active during shuffle; (5) `transitionend`-driven orchestration (defensive setTimeout backstop only).
+
+**Dependencies:** U1 scroll engine (proximity RAF semantics), U5 anchor menu (sort/reframe origin), shared tuning panel module.
+
+**Status:** `integrated`
+
+**Session notes:** All five exit conditions met (tuning export 2026-05-12). Load-bearing decision: register `--flip-dx` via `@property` so transform interpolation composes with the per-frame RAF writes to `--proximity-scale`/`--proximity-opacity` without collision — see ADR-015. The prior failed integration attempt is attributed to single-`transform`-write contention; CSS-variable composition resolves it. Mid-spike fixes: dx===0 cards never fire `transitionend('--flip-dx')`, so the FLIP listener was restricted to moving cards (plus defensive `setTimeout(maxDur+200)` backstop); skeleton→real handoff switched from RAF chain to `transitionend` chain so the perceived crossfade isn't a flicker; track-level fade uses native CSS `opacity` rather than `--track-opacity` (simpler — track opacity multiplies through children naturally). Mid-spike scope expansion: added minimal scroll engine to evaluate exit condition 4 — pre-build declaration revised per spike-protocol. Confirmed feel values: `SHUFFLE_DURATION` 800ms, `SHUFFLE_STAGGER` 0ms, `SHUFFLE_Z_RANGE` 0, `CROSSFADE_OUT_DURATION` 250ms, `CROSSFADE_IN_DURATION` 350ms, `SKELETON_MIN_DURATION` 1500ms, `REDUCED_MOTION_DURATION` 80ms, `TRANSITION_EASING` `cubic-bezier(0.32, 0.72, 0, 1)`.
+
+*Integration (Phase B) — 2026-05-12:* New files: `app/hooks/useFlipAnimation.ts`, `app/components/SkeletonCard.tsx`. Modified: `app/state/types.ts` (`transition` field on `UIState`, `SET_TRANSITION` action), `app/state/reducer.ts` (SET_TRANSITION case), `app/hooks/useSliderScroll.ts` (proximity writes refactored from inline `transform`/`opacity` to `--proximity-scale`/`--proximity-opacity` custom properties; `refreshProximity` exposed), `app/components/EntryCard.tsx` (scale/opacity now driven by CSS vars via `.entry-card` class; `distanceFromCenter` prop removed; `data-id` added), `app/components/SliderView.tsx` (renderSkeleton local state, initial-load sequence, FLIP wiring), `app/components/AnchorMenu.tsx` (sort + reframe orchestration), `app/components/InputFlow.tsx` (SET_TRANSITION skeleton before SET_APP_PHASE slider), `app/globals.css` (@property --flip-dx, [data-transition] opacity hooks, skeleton-pulse keyframes, reduced-motion overrides). Two integration bugs fixed post-browser-eval: (1) stale proximity after sort (RAF idle after FLIP — refreshProximity() call on sorting→idle); (2) animation lag (will-change on all cards — removed from .entry-card base class). Adapter contract promoted to verified — see `docs/architecture.md`.
 
 ---
 

@@ -1,6 +1,6 @@
 # system-slider — App Specification (Hub)
 
-> Version 1.3.2 | Phase 4 — Polish (in progress) | Last updated 2026-05-11
+> Version 1.3.4 | Phase 4 — Polish (in progress) | Last updated 2026-05-12
 
 This file is the always-loaded spec hub. It contains the **Doc Map** (where to find anything), the project **Overview**, the **Key Invariants** (load-bearing rules the codebase enforces), and the current **Development Status**. Detailed reference content — component contracts, API routes, state, types, constants — lives in modules under `docs/spec/` and is loaded on demand using the Doc Map below.
 
@@ -44,7 +44,7 @@ system-slider is a horizontally-scrolling, snapping entry slider. The user types
 **Hosting:** Vercel  
 **Container:** Docker (`node:lts-slim`)
 
-**Current position:** Phase 3 (API Integration) complete. Phase 4 (Polish) in progress: U6 star field integrated; mobile testing, performance audit, change-state animations, demo polish remaining. Phase 5 (Hosting & Caching) planned. Phase 6 (Image Fidelity) planned. Phase 7 (Developer Tooling) complete: tuning panel independence (Step 25), tuning panel export & exit condition tracking (Step 26).
+**Current position:** Phase 3 (API Integration) complete. Phase 4 (Polish) in progress: U6 star field integrated; change-state animations integrated (Step 18); mobile testing, performance audit, demo polish remaining. Phase 5 (Hosting & Caching) planned. Phase 6 (Image Fidelity) planned. Phase 7 (Developer Tooling) complete: tuning panel independence (Step 25), tuning panel export & exit condition tracking (Step 26).
 
 ---
 

@@ -4,7 +4,10 @@ import { useState } from 'react'
 import { useAppState, useAppDispatch } from '@/app/state/AppStateProvider'
 import type { AppEntry, SpectrumState } from '@/app/state/types'
 import type { SpectrumResponse, SortOption } from '@/lib/spectrum/types'
-import { MENU_OPEN_DURATION, DRAWER_SLIDE_DURATION, MENU_BACKDROP_OPACITY } from '@/app/constants'
+import {
+  MENU_OPEN_DURATION, MENU_BACKDROP_OPACITY,
+  CROSSFADE_OUT_DURATION, CROSSFADE_IN_DURATION, SKELETON_MIN_DURATION,
+} from '@/app/constants'
 
 interface Props {
   onReturnToAnchor: () => void
@@ -20,7 +23,8 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
   const anchorEntry = entries.find(e => e.is_anchor)
   if (!anchorEntry || entries.length === 0) return null
 
-  const { menuOpen, menuView, factsVisible } = ui
+  const { menuOpen, menuView, factsVisible, transition } = ui
+  const isTransitioning = transition !== 'idle'
 
   function openMenu() { dispatch({ type: 'SET_MENU_OPEN', open: true }) }
   function closeMenu() {
@@ -31,16 +35,27 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
 
   async function handleReframe() {
     const framing = reframeText.trim()
-    if (!framing || reframeBuilding) return
+    if (!framing || reframeBuilding || isTransitioning) return
     setReframeBuilding(true)
     setReframeError(null)
+    closeMenu()
+
+    // Phase 1: fade out current entries
+    dispatch({ type: 'SET_TRANSITION', phase: 'fading-out' })
+
+    // Wait for fade-out to complete, then switch to skeleton
+    await new Promise<void>(resolve => setTimeout(resolve, CROSSFADE_OUT_DURATION + 16))
+    dispatch({ type: 'SET_TRANSITION', phase: 'skeleton' })
 
     try {
-      const res = await fetch('/api/spectrum', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ concept: input.corrected, framing }),
-      })
+      const [res] = await Promise.all([
+        fetch('/api/spectrum', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ concept: input.corrected, framing }),
+        }),
+        new Promise(resolve => setTimeout(resolve, SKELETON_MIN_DURATION)),
+      ])
 
       if (!res.ok) throw new Error()
 
@@ -66,12 +81,41 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
 
       dispatch({ type: 'ADD_FRAMING', framing })
       dispatch({ type: 'SET_SPECTRUM', spectrum: spectrumState, entries: newEntries })
-      closeMenu()
+
+      // Skeleton fade-out → real entries fade-in
+      dispatch({ type: 'SET_TRANSITION', phase: 'fading-out' })
+      await new Promise<void>(resolve => setTimeout(resolve, CROSSFADE_OUT_DURATION + 16))
+
+      // One RAF defers opacity-1 write past the DOM swap (real entries now rendered)
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      dispatch({ type: 'SET_TRANSITION', phase: 'fading-in' })
+      await new Promise<void>(resolve => setTimeout(resolve, CROSSFADE_IN_DURATION + 16))
+      dispatch({ type: 'SET_TRANSITION', phase: 'idle' })
     } catch {
       setReframeError('Failed to reframe. Try again.')
+      dispatch({ type: 'SET_TRANSITION', phase: 'idle' })
     } finally {
       setReframeBuilding(false)
     }
+  }
+
+  function handleSort(sortOption: SortOption) {
+    if (isTransitioning) return
+    closeMenu()
+    dispatch({ type: 'SET_TRANSITION', phase: 'sorting' })
+    // One RAF so transition state is committed before entries mutate
+    requestAnimationFrame(() => {
+      dispatch({ type: 'APPLY_SORT', sortOption })
+    })
+  }
+
+  function handleClearSort() {
+    if (isTransitioning) return
+    closeMenu()
+    dispatch({ type: 'SET_TRANSITION', phase: 'sorting' })
+    requestAnimationFrame(() => {
+      dispatch({ type: 'CLEAR_SORT' })
+    })
   }
 
   // ── Anchor thumbnail ──────────────────────────────────────────────────────
@@ -244,13 +288,13 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
                   Sort by
                 </div>
                 <button
-                  onClick={() => { dispatch({ type: 'CLEAR_SORT' }); closeMenu() }}
-                  disabled={!spectrum.activeSort}
+                  onClick={handleClearSort}
+                  disabled={!spectrum.activeSort || isTransitioning}
                   style={{
                     display: 'flex', flexDirection: 'column', textAlign: 'left',
                     padding: '10px 16px', background: 'transparent', border: 'none',
-                    cursor: spectrum.activeSort ? 'pointer' : 'default', gap: 2,
-                    opacity: spectrum.activeSort ? 1 : 0.45,
+                    cursor: (spectrum.activeSort && !isTransitioning) ? 'pointer' : 'default', gap: 2,
+                    opacity: (spectrum.activeSort && !isTransitioning) ? 1 : 0.45,
                   }}
                 >
                   <span style={{ fontSize: 13, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -263,11 +307,13 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
                 {spectrum.sortOptions.map(opt => (
                   <button
                     key={opt.label}
-                    onClick={() => { dispatch({ type: 'APPLY_SORT', sortOption: opt }); closeMenu() }}
+                    onClick={() => handleSort(opt)}
+                    disabled={isTransitioning}
                     style={{
                       display: 'flex', flexDirection: 'column', textAlign: 'left',
                       padding: '10px 16px', background: 'transparent', border: 'none',
-                      cursor: 'pointer', gap: 2,
+                      cursor: isTransitioning ? 'default' : 'pointer', gap: 2,
+                      opacity: isTransitioning ? 0.45 : 1,
                     }}
                   >
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -59,6 +59,9 @@ function tuningReducer(state: TuningState, action: TuningAction): TuningState {
     case 'RESET':
       return { ...state, values: DEFAULT_TUNING }
     case 'INIT_EXIT_CONDITIONS':
+      // Bail out if already initialized with the same conditions reference so the
+      // TuningPanel effect (which deps on ctx) doesn't re-fire after the first init.
+      if (state.exitConditions[action.scope] === action.conditions) return state
       return { ...state, exitConditions: { ...state.exitConditions, [action.scope]: action.conditions } }
     case 'SET_EXIT_CONDITION': {
       const current = state.exitConditions[action.scope] ?? []

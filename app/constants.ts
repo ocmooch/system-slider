@@ -34,5 +34,15 @@ export const STAR_LAYER_SPEEDS = [1.0, 0.5, 0.2]  // parallax multiplier per lay
 export const STAR_RADII = [1.5, 1.2, 0.8]          // px radius per layer
 export const STAR_OPACITIES = [0.6, 0.4, 0.3]      // opacity per layer
 
+// Change-state animations — confirmed Phase 4 Step 18 feel values
+export const SHUFFLE_DURATION = 800
+export const SHUFFLE_STAGGER = 0
+export const SHUFFLE_Z_RANGE = 0
+export const CROSSFADE_OUT_DURATION = 250
+export const CROSSFADE_IN_DURATION = 350
+export const SKELETON_MIN_DURATION = 1500
+export const REDUCED_MOTION_DURATION = 80
+export const TRANSITION_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)'
+
 // Feature flags
 export const ENABLE_STAR_FIELD = true
