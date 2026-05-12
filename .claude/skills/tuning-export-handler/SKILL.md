@@ -8,6 +8,8 @@ Auto-invokes when a user message contains a JSON block where `"schema": "tuning-
 
 Open with a one-line summary: `scope · status · N values changed · exit conditions M/T`.
 
+M = count of `exit_conditions.conditions` where `passed === true`; T = total length of that array.
+
 If `prompt` is non-null, surface it immediately after the receipt line — before taking any action.
 
 If `values.changed` contains keys that don't match current `app/constants.ts` (the codebase has drifted since the export), flag the discrepancy before proceeding.
@@ -15,6 +17,14 @@ If `values.changed` contains keys that don't match current `app/constants.ts` (t
 ---
 
 ## Routing by status
+
+### Pre-routing validation
+
+Before routing, validate the parsed export:
+
+- If the block cannot be parsed as valid JSON: flag the parse error in chat and halt — no file writes.
+- If any of `schema`, `status`, or `values` are missing: flag the missing fields in chat and halt.
+- If `status` is not one of `values-ready`, `prompt-only`, `exit-conditions-met`, `in-progress`: flag as unrecognized in chat and halt.
 
 ### `values-ready`
 
@@ -81,3 +91,18 @@ Append to `docs/decisions/implementation-calls.md` under the relevant component 
 - Always surface the `prompt` field before taking action — it may reframe what the status implies.
 - `values.defaults` in the export is the canonical before-state; do not diff against your own memory of what constants were.
 - For `exit-conditions-met`: the skill invokes spike-protocol post-build behavior. Read `artifacts/{artifact_id}/pre-build.md` and `.claude/skills/spike-protocol/` for the post-build template.
+
+---
+
+## Exit condition
+
+`tuning-export-handler` is complete when, in a single response:
+
+1. The receipt line appears first (scope · status · N values changed · exit conditions M/T).
+2. If `prompt` is non-null, it has been surfaced before any file writes.
+3. All routing steps for the detected `status` have been executed:
+   - `values-ready`: `app/constants.ts`, `feel-values.md`, and `implementation-calls.md` written; stale artifact noted if applicable; summary of writes provided.
+   - `prompt-only`: Analysis given in chat; `implementation-calls.md` appended; no constants or feel-values files modified.
+   - `exit-conditions-met`: `exit-condition.md` and `post-build.md` created (if `meta.artifact_id` non-null); `app/constants.ts`, `feel-values.md`, and `implementation-calls.md` written.
+   - `in-progress`: Unresolved and failed conditions listed in chat; no files modified; re-export suggested.
+4. If pre-routing validation failed: error flagged in chat and no files written.
