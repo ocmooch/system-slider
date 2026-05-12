@@ -14,11 +14,11 @@ interface Options {
   initialIndex?: number
   portrait?: boolean
   onSnap?: (index: number) => void
-  onActiveTap?: () => void
 }
 
 export interface SliderScrollResult {
   snappedIndex: number
+  scrollIdle: boolean
   trackRef: React.RefObject<HTMLDivElement | null>
   chromeThumbRef: React.RefObject<HTMLDivElement | null>
   chromeTrackRef: React.RefObject<HTMLDivElement | null>
@@ -39,7 +39,6 @@ export function useSliderScroll({
   initialIndex = 0,
   portrait = false,
   onSnap,
-  onActiveTap,
 }: Options): SliderScrollResult {
   const stride = portrait ? ENTRY_STRIDE_PORTRAIT : ENTRY_STRIDE
 
@@ -76,6 +75,22 @@ export function useSliderScroll({
   const [snappedIndex, setSnappedIndex] = useState(0)
   const snappedIndexRef = useRef(0)
 
+  // scrollIdle: true when no movement in progress; flips on movement boundaries
+  const [scrollIdle, setScrollIdle] = useState(true)
+  const scrollIdleRef = useRef(true)
+  const markMoving = useCallback(() => {
+    if (scrollIdleRef.current) {
+      scrollIdleRef.current = false
+      setScrollIdle(false)
+    }
+  }, [])
+  const markIdle = useCallback(() => {
+    if (!scrollIdleRef.current) {
+      scrollIdleRef.current = true
+      setScrollIdle(true)
+    }
+  }, [])
+
   const maxPosition = useCallback(() => Math.max(0, (entryCount - 1) * stride), [entryCount, stride])
 
   const writeTransform = useCallback(() => {
@@ -97,9 +112,15 @@ export function useSliderScroll({
       const max = maxPosition()
       const targetRatio = max > 0 ? position.current / max : 0
       chromePosRef.current += (targetRatio - chromePosRef.current) * CHROME_LERP
-      const trackW = chromeTrackRef.current.offsetWidth
-      const thumbW = chromeThumbRef.current.offsetWidth
-      chromeThumbRef.current.style.left = `${chromePosRef.current * (trackW - thumbW)}px`
+      if (portrait) {
+        const trackH = chromeTrackRef.current.offsetHeight
+        const thumbH = chromeThumbRef.current.offsetHeight
+        chromeThumbRef.current.style.top = `${chromePosRef.current * (trackH - thumbH)}px`
+      } else {
+        const trackW = chromeTrackRef.current.offsetWidth
+        const thumbW = chromeThumbRef.current.offsetWidth
+        chromeThumbRef.current.style.left = `${chromePosRef.current * (trackW - thumbW)}px`
+      }
     }
   }, [portrait, maxPosition, stride])
 
@@ -130,6 +151,7 @@ export function useSliderScroll({
             setSnappedIndex(snapped)
             onSnap?.(snapped)
           }
+          markIdle()
         }
       }
 
@@ -142,13 +164,14 @@ export function useSliderScroll({
       }
     }
     rafId.current = requestAnimationFrame(tick)
-  }, [stride, entryCount, maxPosition, writeTransform, onSnap])
+  }, [stride, entryCount, maxPosition, writeTransform, onSnap, markIdle])
 
   const snapTo = useCallback((index: number) => {
     targetIndex.current = Math.max(0, Math.min(index, entryCount - 1))
     mode.current = 'lerp'
+    markMoving()
     startRAF()
-  }, [entryCount, startRAF])
+  }, [entryCount, startRAF, markMoving])
 
   // Cleanup RAF on unmount
   useEffect(() => () => { if (rafId.current !== null) cancelAnimationFrame(rafId.current) }, [])
@@ -200,6 +223,7 @@ export function useSliderScroll({
       hasDragged.current = true
       // Absorb threshold offset: adjust dragStartPos so position snaps to pointer immediately
       dragStartPos.current = position.current + delta
+      markMoving()
     }
     if (!hasDragged.current) return
 
@@ -211,14 +235,15 @@ export function useSliderScroll({
 
     position.current = Math.max(0, Math.min(dragStartPos.current - delta, maxPosition()))
     writeTransform()
-  }, [portrait, maxPosition, writeTransform])
+  }, [portrait, maxPosition, writeTransform, markMoving])
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
     if (!isDragging.current) return
     isDragging.current = false
 
     if (!hasDragged.current) {
-      // Tap — identify which entry was tapped
+      // Tap on a non-active card navigates; tap on the active card is a no-op
+      // (facts visibility is now derived from scroll-idle state, not user toggle).
       if (stageRef.current) {
         const stageRect = stageRef.current.getBoundingClientRect()
         const tapAxis = portrait ? e.clientY : e.clientX
@@ -227,9 +252,7 @@ export function useSliderScroll({
         const tapOffset = tapAxis - stageAxisStart - stageAxisSize / 2 + position.current
         const tappedIndex = Math.max(0, Math.min(Math.round(tapOffset / stride), entryCount - 1))
 
-        if (tappedIndex === snappedIndexRef.current) {
-          onActiveTap?.()
-        } else {
+        if (tappedIndex !== snappedIndexRef.current) {
           snapTo(tappedIndex)
         }
       }
@@ -245,7 +268,7 @@ export function useSliderScroll({
       mode.current = 'lerp'
     }
     startRAF()
-  }, [portrait, stride, entryCount, snapTo, startRAF, onActiveTap])
+  }, [portrait, stride, entryCount, snapTo, startRAF])
 
   const onPointerCancel = useCallback((e: React.PointerEvent) => {
     if (!isDragging.current) return
@@ -261,8 +284,9 @@ export function useSliderScroll({
     const next = Math.max(0, Math.min(targetIndex.current + direction, entryCount - 1))
     targetIndex.current = next
     mode.current = 'lerp'
+    markMoving()
     startRAF()
-  }, [portrait, entryCount, startRAF])
+  }, [portrait, entryCount, startRAF, markMoving])
 
   // ── Chrome track tap-to-navigate ─────────────────────────────────────────
 
@@ -270,35 +294,52 @@ export function useSliderScroll({
     if (e.target === chromeThumbRef.current) return   // thumb handles its own events
     if (!chromeTrackRef.current || !chromeThumbRef.current) return
     const rect = chromeTrackRef.current.getBoundingClientRect()
-    const thumbW = chromeThumbRef.current.offsetWidth
-    const usable = rect.width - thumbW
-    if (usable <= 0) return
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - thumbW / 2) / usable))
-    snapTo(Math.round(ratio * (entryCount - 1)))
-  }, [entryCount, snapTo])
+    if (portrait) {
+      const thumbH = chromeThumbRef.current.offsetHeight
+      const usable = rect.height - thumbH
+      if (usable <= 0) return
+      const ratio = Math.max(0, Math.min(1, (e.clientY - rect.top - thumbH / 2) / usable))
+      snapTo(Math.round(ratio * (entryCount - 1)))
+    } else {
+      const thumbW = chromeThumbRef.current.offsetWidth
+      const usable = rect.width - thumbW
+      if (usable <= 0) return
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - thumbW / 2) / usable))
+      snapTo(Math.round(ratio * (entryCount - 1)))
+    }
+  }, [portrait, entryCount, snapTo])
 
   // ── Chrome thumb handlers ─────────────────────────────────────────────────
 
   const onThumbPointerDown = useCallback((e: React.PointerEvent) => {
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     isChromeDragging.current = true
-    chromeDragStartX.current = e.clientX
+    chromeDragStartX.current = portrait ? e.clientY : e.clientX
     chromeDragStartPos.current = position.current
     if (rafId.current !== null) {
       cancelAnimationFrame(rafId.current)
       rafId.current = null
     }
     mode.current = 'idle'
+    let firedMoveStart = false
 
     const onMove = (ev: PointerEvent) => {
       if (!isChromeDragging.current) return
       if (!chromeTrackRef.current || !chromeThumbRef.current) return
-      const trackW = chromeTrackRef.current.offsetWidth
-      const thumbW = chromeThumbRef.current.offsetWidth
-      const usable = trackW - thumbW
+      const trackSize = portrait
+        ? chromeTrackRef.current.offsetHeight
+        : chromeTrackRef.current.offsetWidth
+      const thumbSize = portrait
+        ? chromeThumbRef.current.offsetHeight
+        : chromeThumbRef.current.offsetWidth
+      const usable = trackSize - thumbSize
       if (usable <= 0) return
-      const dx = ev.clientX - chromeDragStartX.current
-      const newRatio = Math.max(0, Math.min(1, chromeDragStartPos.current / maxPosition() + dx / usable))
+      const dCoord = (portrait ? ev.clientY : ev.clientX) - chromeDragStartX.current
+      if (!firedMoveStart && Math.abs(dCoord) > 0) {
+        firedMoveStart = true
+        markMoving()
+      }
+      const newRatio = Math.max(0, Math.min(1, chromeDragStartPos.current / maxPosition() + dCoord / usable))
       position.current = newRatio * maxPosition()
       targetIndex.current = Math.round(position.current / stride)
       targetIndex.current = Math.max(0, Math.min(targetIndex.current, entryCount - 1))
@@ -315,10 +356,11 @@ export function useSliderScroll({
 
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
-  }, [stride, entryCount, maxPosition, writeTransform, startRAF])
+  }, [portrait, stride, entryCount, maxPosition, writeTransform, startRAF, markMoving])
 
   return {
     snappedIndex,
+    scrollIdle,
     trackRef,
     chromeThumbRef,
     chromeTrackRef,

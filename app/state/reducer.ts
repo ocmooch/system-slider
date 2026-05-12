@@ -23,7 +23,6 @@ export const initialSpectrumState: SpectrumState = {
 export const initialUIState: UIState = {
   appPhase: 'input',
   activeIndex: 0,
-  factsVisible: false,
   menuOpen: false,
   menuView: 'actions',
   transition: 'idle',
@@ -53,7 +52,6 @@ export function reducer(state: AppState, action: Action): AppState {
         ui: {
           ...state.ui,
           activeIndex: action.spectrum.anchorPosition - 1,
-          factsVisible: false,
           menuOpen: false,
           menuView: 'actions',
         },
@@ -89,9 +87,6 @@ export function reducer(state: AppState, action: Action): AppState {
             : e
         ),
       }
-
-    case 'SET_FACTS_VISIBLE':
-      return { ...state, ui: { ...state.ui, factsVisible: action.visible } }
 
     case 'SET_MENU_OPEN':
       return {
@@ -133,7 +128,6 @@ export function reducer(state: AppState, action: Action): AppState {
         ui: {
           ...state.ui,
           activeIndex: Math.max(0, activeIdx),
-          factsVisible: false,
           menuOpen: false,
           menuView: 'actions',
         },
@@ -156,7 +150,6 @@ export function reducer(state: AppState, action: Action): AppState {
         ui: {
           ...state.ui,
           activeIndex: Math.max(0, activeIdx),
-          factsVisible: false,
         },
       }
     }

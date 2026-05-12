@@ -23,7 +23,7 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
   const anchorEntry = entries.find(e => e.is_anchor)
   if (!anchorEntry || entries.length === 0) return null
 
-  const { menuOpen, menuView, factsVisible, transition } = ui
+  const { menuOpen, menuView, transition } = ui
   const isTransitioning = transition !== 'idle'
 
   function openMenu() { dispatch({ type: 'SET_MENU_OPEN', open: true }) }
@@ -183,13 +183,11 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
           }}>
             {menuView === 'actions' && (
               <ActionsList
-                factsVisible={factsVisible}
                 framingHistory={framingHistory}
                 spectrum={spectrum}
                 onReframe={() => dispatch({ type: 'SET_MENU_VIEW', view: 'reframe' })}
                 onHistory={() => dispatch({ type: 'SET_MENU_VIEW', view: 'history' })}
                 onSort={() => dispatch({ type: 'SET_MENU_VIEW', view: 'sort' })}
-                onToggleFacts={() => dispatch({ type: 'SET_FACTS_VISIBLE', visible: !factsVisible })}
                 onReturnToAnchor={() => { closeMenu(); onReturnToAnchor() }}
                 onReprompt={() => { dispatch({ type: 'RESET' }) }}
                 onClose={closeMenu}
@@ -394,27 +392,24 @@ export default function AnchorMenu({ onReturnToAnchor }: Props) {
 // ── Actions list sub-component ────────────────────────────────────────────
 
 interface ActionsListProps {
-  factsVisible: boolean
   framingHistory: string[]
   spectrum: { system: string; axis: string; sortOptions: SortOption[]; activeSort: SortOption | null }
   onReframe: () => void
   onHistory: () => void
   onSort: () => void
-  onToggleFacts: () => void
   onReturnToAnchor: () => void
   onReprompt: () => void
   onClose: () => void
 }
 
 function ActionsList({
-  factsVisible, framingHistory, spectrum,
-  onReframe, onHistory, onSort, onToggleFacts, onReturnToAnchor, onReprompt,
+  framingHistory, spectrum,
+  onReframe, onHistory, onSort, onReturnToAnchor, onReprompt,
 }: ActionsListProps) {
   const actions = [
     { label: 'Re-prompt', sub: 'start over', action: onReprompt },
     { label: 'Re-frame', sub: spectrum.axis, action: onReframe },
     { label: 'Return to anchor', sub: null, action: onReturnToAnchor },
-    { label: factsVisible ? 'Hide facts' : 'Show facts', sub: null, action: onToggleFacts },
     ...(spectrum.sortOptions.length > 0
       ? [{ label: 'Sort entries', sub: spectrum.activeSort ? spectrum.activeSort.label : null, action: onSort }]
       : []),

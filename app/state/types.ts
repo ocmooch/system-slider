@@ -29,7 +29,6 @@ export interface SpectrumState {
 export type UIState = {
   appPhase: 'input' | 'slider'
   activeIndex: number
-  factsVisible: boolean
   menuOpen: boolean
   menuView: 'actions' | 'reframe' | 'history' | 'sort'
   transition: 'idle' | 'sorting' | 'fading-out' | 'skeleton' | 'fading-in'
@@ -51,7 +50,6 @@ export type Action =
   | { type: 'SET_ENTRY_IMAGE'; id: string; url: string | null; state: AppEntry['imageState'] }
   | { type: 'SET_ENTRY_FACTS_LOADING'; id: string }
   | { type: 'SET_ENTRY_FACTS'; id: string; facts: string }
-  | { type: 'SET_FACTS_VISIBLE'; visible: boolean }
   | { type: 'SET_MENU_OPEN'; open: boolean }
   | { type: 'SET_MENU_VIEW'; view: UIState['menuView'] }
   | { type: 'ADD_FRAMING'; framing: string }

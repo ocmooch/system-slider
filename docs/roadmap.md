@@ -2,7 +2,7 @@
 
 Development sequence for system-slider. Tracks phase progress at the sequence level — component-level statuses, session notes, and adapter contracts live in `docs/_progress.md`.
 
-**Current position:** Phase 3 complete. Phase 4 (polish) in progress — Step 15 (U6 star field) complete. Steps 16–19 next. Phase 5 (hosting & caching) planned. Phase 6 (image fidelity) and Phase 7 (developer tooling) defined.
+**Current position:** Phase 3 complete. Phase 4 (polish) in progress — Step 15 (U6 star field) and Step 18 (change-state animations) complete. Steps 16, 17, 19 remaining. Phase 5 (hosting & caching) planned. Phase 6 (image fidelity) and Phase 7 (developer tooling) defined.
 
 ---
 
@@ -62,7 +62,7 @@ The minimum demonstrable slice. Exit condition: a person can scroll through all 
 | 15 | Star field canvas (U6) | spike complete |
 | 16 | Mobile testing pass | not started |
 | 17 | Performance audit | not started |
-| 18 | Change-state animations (e.g. re-sort, reframe, spectrum load) | not started |
+| 18 | Change-state animations (e.g. re-sort, reframe, spectrum load) | complete |
 | 19 | Demo polish pass | not started |
 
 ---
