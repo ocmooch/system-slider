@@ -22,27 +22,83 @@ let drawerSlideDuration = 150;
 const DEFAULTS = {
   ENABLE_STAR_FIELD: true,
   STAR_LAYERS: 3,
-  starCount:   [100, 80, 60],   // per layer: foreground, mid, background
+  starCount:   [20,  100, 250],  // per layer: foreground, mid, background
   speedMult:   [1.0, 0.5, 0.2], // parallax multiplier per layer
-  starRadius:  [2.5, 1.5, 0.8], // px radius per layer
-  starOpacity: [0.8, 0.5, 0.3], // opacity per layer
+  starRadius:  [1.5, 1.2, 0.8], // px radius per layer
+  starOpacity: [0.6, 0.4, 0.3], // opacity per layer
 };
 
 let feel = JSON.parse(JSON.stringify(DEFAULTS));
 
+// ─── Scope registrations ──────────────────────────────────────────────────
+TuningPanel.register({
+  id: 'u6', label: 'u6 · star field', current: true,
+  controls: [
+    { type: 'toggle',  id: 't-enable',    label: 'ENABLE_STAR_FIELD',                    default: true, onChange: function (v) { feel.ENABLE_STAR_FIELD = v; setup(); } },
+    { type: 'section', label: 'star density' },
+    { type: 'slider',  id: 't-count-0',   label: 'starCount[0]',   min: 1,   max: 400, step: 1,    decimals: 0, default: 20,  onChange: function (v) { feel.starCount[0]   = Math.round(v); reinitLayer(0); } },
+    { type: 'slider',  id: 't-count-1',   label: 'starCount[1]',   min: 1,   max: 400, step: 1,    decimals: 0, default: 100, onChange: function (v) { feel.starCount[1]   = Math.round(v); reinitLayer(1); } },
+    { type: 'slider',  id: 't-count-2',   label: 'starCount[2]',   min: 1,   max: 400, step: 1,    decimals: 0, default: 250, onChange: function (v) { feel.starCount[2]   = Math.round(v); reinitLayer(2); } },
+    { type: 'section', label: 'parallax speed' },
+    { type: 'slider',  id: 't-speed-0',   label: 'speedMult[0]',   min: 0.0, max: 3.0, step: 0.05, decimals: 2, default: 1.0, onChange: function (v) { feel.speedMult[0]   = v; } },
+    { type: 'slider',  id: 't-speed-1',   label: 'speedMult[1]',   min: 0.0, max: 3.0, step: 0.05, decimals: 2, default: 0.5, onChange: function (v) { feel.speedMult[1]   = v; } },
+    { type: 'slider',  id: 't-speed-2',   label: 'speedMult[2]',   min: 0.0, max: 3.0, step: 0.05, decimals: 2, default: 0.2, onChange: function (v) { feel.speedMult[2]   = v; } },
+    { type: 'section', label: 'star radius (px)' },
+    { type: 'slider',  id: 't-radius-0',  label: 'starRadius[0]',  min: 0.5, max: 5.0, step: 0.1,  decimals: 1, default: 1.5, onChange: function (v) { feel.starRadius[0]  = v; } },
+    { type: 'slider',  id: 't-radius-1',  label: 'starRadius[1]',  min: 0.5, max: 5.0, step: 0.1,  decimals: 1, default: 1.2, onChange: function (v) { feel.starRadius[1]  = v; } },
+    { type: 'slider',  id: 't-radius-2',  label: 'starRadius[2]',  min: 0.5, max: 5.0, step: 0.1,  decimals: 1, default: 0.8, onChange: function (v) { feel.starRadius[2]  = v; } },
+    { type: 'section', label: 'star opacity' },
+    { type: 'slider',  id: 't-opacity-0', label: 'starOpacity[0]', min: 0.0, max: 1.0, step: 0.05, decimals: 2, default: 0.6, onChange: function (v) { feel.starOpacity[0] = v; } },
+    { type: 'slider',  id: 't-opacity-1', label: 'starOpacity[1]', min: 0.0, max: 1.0, step: 0.05, decimals: 2, default: 0.4, onChange: function (v) { feel.starOpacity[1] = v; } },
+    { type: 'slider',  id: 't-opacity-2', label: 'starOpacity[2]', min: 0.0, max: 1.0, step: 0.05, decimals: 2, default: 0.3, onChange: function (v) { feel.starOpacity[2] = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u1', label: 'u1 · scroll engine', current: false,
+  controls: [
+    { type: 'slider', id: 't-dragFriction',   label: 'dragFriction',   min: 0.70, max: 0.99, step: 0.01, decimals: 2, default: 0.94, onChange: function (v) { dragFriction   = v; } },
+    { type: 'slider', id: 't-snapLerp',       label: 'snapLerp',       min: 0.01, max: 0.30, step: 0.01, decimals: 2, default: 0.07, onChange: function (v) { snapLerp       = v; } },
+    { type: 'slider', id: 't-velocityCap',    label: 'velocityCap',    min: 10,   max: 150,  step: 1,    decimals: 0, default: 60,   onChange: function (v) { velocityCap    = v; } },
+    { type: 'slider', id: 't-scaleFalloff',   label: 'scaleFalloff',   min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.48, onChange: function (v) { scaleFalloff   = v; } },
+    { type: 'slider', id: 't-opacityFalloff', label: 'opacityFalloff', min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.60, onChange: function (v) { opacityFalloff = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u2', label: 'u2 · slider chrome', current: false,
+  controls: [
+    { type: 'slider', id: 't-chromeLerp',      label: 'chromeLerp',      min: 0.01, max: 0.50, step: 0.01, decimals: 2, default: 0.12, onChange: function (v) { chromeLerp      = v; } },
+    { type: 'slider', id: 't-dragSensitivity', label: 'dragSensitivity', min: 0.1,  max: 3.0,  step: 0.1,  decimals: 1, default: 1.0,  onChange: function (v) { dragSensitivity = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u3', label: 'u3 · entry card', current: false,
+  controls: [
+    { type: 'slider', id: 't-imgScale',  label: 'imageScaleWhenFacts',     min: 0.30, max: 1.00, step: 0.01, decimals: 2, default: 0.65, onChange: function (v) { imageScaleWhenFacts     = v; } },
+    { type: 'slider', id: 't-factsDur', label: 'factsTransitionDuration', min: 100,  max: 1000, step: 50,   decimals: 0, default: 300,  onChange: function (v) { factsTransitionDuration = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u5', label: 'u5 · anchor menu', current: false,
+  controls: [
+    { type: 'slider', id: 't-menuOpen',     label: 'menuOpenDuration',    min: 50,   max: 600,  step: 10,   decimals: 0, default: 200,  onChange: function (v) { menuOpenDuration    = v; } },
+    { type: 'slider', id: 't-menuBackdrop', label: 'menuBackdropOpacity', min: 0.10, max: 1.00, step: 0.05, decimals: 2, default: 0.75, onChange: function (v) { menuBackdropOpacity = v; } },
+    { type: 'slider', id: 't-drawerSlide', label: 'drawerSlideDuration', min: 50,   max: 500,  step: 10,   decimals: 0, default: 150,  onChange: function (v) { drawerSlideDuration = v; } },
+  ],
+});
+
 // ─── Canvas + RAF state ───────────────────────────────────────────────────
 let canvas = null;
 let ctx    = null;
-let layers = [];   // layers[li][j] = { x, y }
+let layers = [];
 let rafId  = null;
 let lastTs = 0;
 
 // ─── Scroll simulation state ──────────────────────────────────────────────
 let autoEnabled   = true;
-let autoSpeed     = 0.5;   // units/sec for sine time advancement
-let autoAmplitude = 200;   // px
+let autoSpeed     = 0.5;
+let autoAmplitude = 200;
 let autoTime      = 0;
-let manualOffset  = 0;     // px; used when autoEnabled = false
+let manualOffset  = 0;
 let currentOffset = 0;
 let prevOffset    = 0;
 
@@ -73,31 +129,27 @@ function resizeCanvas() {
 // ─── Star initialization ──────────────────────────────────────────────────
 function initStars() {
   if (!canvas) return;
-  layers = Array.from({ length: feel.STAR_LAYERS }, (_, li) =>
-    Array.from({ length: feel.starCount[li] }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-    }))
-  );
+  layers = Array.from({ length: feel.STAR_LAYERS }, function (_, li) {
+    return Array.from({ length: feel.starCount[li] }, function () {
+      return { x: Math.random() * canvas.width, y: Math.random() * canvas.height };
+    });
+  });
 }
 
 function reinitLayer(li) {
   if (!canvas || li >= layers.length) return;
-  layers[li] = Array.from({ length: feel.starCount[li] }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-  }));
+  layers[li] = Array.from({ length: feel.starCount[li] }, function () {
+    return { x: Math.random() * canvas.width, y: Math.random() * canvas.height };
+  });
 }
 
 // ─── RAF tick ─────────────────────────────────────────────────────────────
 function tick(ts) {
   if (!feel.ENABLE_STAR_FIELD || !canvas || !ctx) { rafId = null; return; }
 
-  // Frame-rate-independent time delta; cap at 50ms to avoid large jumps after tab switch
   const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
   lastTs = ts;
 
-  // Advance simulated scroll offset
   if (autoEnabled) {
     autoTime += dt * autoSpeed;
     currentOffset = Math.sin(autoTime) * autoAmplitude;
@@ -105,9 +157,6 @@ function tick(ts) {
     currentOffset = manualOffset;
   }
 
-  // delta = how far scroll position moved this frame
-  // star.x -= delta * mult: rightward scroll (positive delta) → stars move left
-  // This matches writeTransform()'s translateX(-position) convention in U1
   const delta = currentOffset - prevOffset;
   prevOffset = currentOffset;
 
@@ -117,18 +166,15 @@ function tick(ts) {
     if (!layers[li]) continue;
     const mult = feel.speedMult[li];
     const r    = feel.starRadius[li];
-    // Batch all stars in one path per layer — one fill() call vs. N fill() calls
     ctx.beginPath();
     for (const star of layers[li]) {
       star.x -= delta * mult;
-      // Wrap at both edges — seamless tiling
       if (star.x < 0)            star.x += canvas.width;
       if (star.x > canvas.width) star.x -= canvas.width;
-      // moveTo arc start prevents implicit connecting line between stars
       ctx.moveTo(star.x + r, star.y);
       ctx.arc(star.x, star.y, r, 0, Math.PI * 2);
     }
-    ctx.fillStyle = `rgba(255,255,255,${feel.starOpacity[li]})`;
+    ctx.fillStyle = 'rgba(255,255,255,' + feel.starOpacity[li] + ')';
     ctx.fill();
   }
 
@@ -139,12 +185,12 @@ function tick(ts) {
 function updateDebug(delta) {
   const el = document.getElementById('debug');
   if (!el) return;
-  const total = feel.starCount.reduce((s, n) => s + n, 0);
+  const total = feel.starCount.reduce(function (s, n) { return s + n; }, 0);
   el.textContent =
-    `offset: ${currentOffset.toFixed(1)}px  ` +
-    `delta/frame: ${delta.toFixed(2)}px  ` +
-    `stars: ${total}  ` +
-    `mode: ${autoEnabled ? 'auto' : 'manual'}`;
+    'offset: ' + currentOffset.toFixed(1) + 'px  ' +
+    'delta/frame: ' + delta.toFixed(2) + 'px  ' +
+    'stars: ' + total + '  ' +
+    'mode: ' + (autoEnabled ? 'auto' : 'manual');
 }
 
 // ─── Setup / teardown ─────────────────────────────────────────────────────
@@ -166,164 +212,89 @@ function setup() {
 
 // ─── Resize handler ───────────────────────────────────────────────────────
 let resizeTimer = null;
-window.addEventListener('resize', () => {
+window.addEventListener('resize', function () {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(resizeCanvas, 150);
 });
 
-// ─── Tuning panel utilities ───────────────────────────────────────────────
-const $ = id => document.getElementById(id);
+// ─── Init ─────────────────────────────────────────────────────────────────
+setup();
 
-function bindSlider(inputId, valId, onChange, decimals) {
-  const input = $(inputId);
-  if (!input) return;
-  input.addEventListener('input', () => {
-    const v = parseFloat(input.value);
-    onChange(v);
-    const valEl = $(valId);
-    if (valEl) {
-      valEl.textContent = decimals === 0 ? String(Math.round(v)) : v.toFixed(decimals ?? 2);
-      valEl.classList.add('changed');
-    }
-  });
-}
+// ─── Tuning panel fixture injection ───────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  // U6 uses body as flex container — no bar relocation needed
 
-function setSlider(id, value) {
-  const el = $(id);
-  if (el) el.value = value;
-}
+  var footer = document.getElementById('tuning-footer');
+  if (footer) footer.insertAdjacentHTML('beforebegin',
+    '<div class="fixture-section">' +
+      '<div class="fixture-title">fixture</div>' +
+      '<div class="fixture-row">' +
+        '<span class="fixture-label">auto oscillate</span>' +
+        '<input type="checkbox" id="f-auto" checked>' +
+      '</div>' +
+      '<div id="fixture-auto-section">' +
+        '<div class="fixture-row" style="margin-top:4px">' +
+          '<span class="fixture-label">osc speed</span>' +
+          '<input class="fixture-slider" type="range" id="f-osc-speed" min="0.05" max="2.0" step="0.05" value="0.5">' +
+          '<span class="fixture-value" id="fv-osc-speed">0.50</span>' +
+        '</div>' +
+        '<div class="fixture-row" style="margin-top:4px">' +
+          '<span class="fixture-label">osc amplitude</span>' +
+          '<input class="fixture-slider" type="range" id="f-osc-amp" min="0" max="600" step="10" value="200">' +
+          '<span class="fixture-value" id="fv-osc-amp">200</span>' +
+        '</div>' +
+      '</div>' +
+      '<div id="fixture-manual-section" style="display:none">' +
+        '<div class="fixture-row" style="margin-top:4px">' +
+          '<span class="fixture-label">manual offset</span>' +
+          '<input class="fixture-slider" type="range" id="f-manual" min="-600" max="600" step="1" value="0">' +
+          '<span class="fixture-value" id="fv-manual">0</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
 
-function setVal(id, value, decimals) {
-  const el = $(id);
-  if (!el) return;
-  el.textContent = decimals === 0 ? String(Math.round(value)) : value.toFixed(decimals ?? 2);
-}
-
-// ─── Scope reset ──────────────────────────────────────────────────────────
-function resetScope(scopeId) {
-  if (scopeId === 'u6') {
-    feel = JSON.parse(JSON.stringify(DEFAULTS));
-    const enableEl = $('t-enable');
-    if (enableEl) enableEl.checked = DEFAULTS.ENABLE_STAR_FIELD;
-    for (let li = 0; li < 3; li++) {
-      setSlider(`t-count-${li}`,   DEFAULTS.starCount[li]);
-      setSlider(`t-speed-${li}`,   DEFAULTS.speedMult[li]);
-      setSlider(`t-radius-${li}`,  DEFAULTS.starRadius[li]);
-      setSlider(`t-opacity-${li}`, DEFAULTS.starOpacity[li]);
-      setVal(`tv-count-${li}`,   DEFAULTS.starCount[li],   0);
-      setVal(`tv-speed-${li}`,   DEFAULTS.speedMult[li]);
-      setVal(`tv-radius-${li}`,  DEFAULTS.starRadius[li],  1);
-      setVal(`tv-opacity-${li}`, DEFAULTS.starOpacity[li]);
-    }
-    setup();
-  } else if (scopeId === 'u1') {
-    dragFriction = 0.94;    setSlider('t-drag-friction',   0.94); setVal('tv-drag-friction',   0.94);
-    snapLerp     = 0.07;    setSlider('t-snap-lerp',       0.07); setVal('tv-snap-lerp',       0.07);
-    velocityCap  = 60;      setSlider('t-velocity-cap',    60);   setVal('tv-velocity-cap',    60, 0);
-    scaleFalloff  = 0.48;   setSlider('t-scale-falloff',   0.48); setVal('tv-scale-falloff',   0.48);
-    opacityFalloff = 0.60;  setSlider('t-opacity-falloff', 0.60); setVal('tv-opacity-falloff', 0.60);
-  } else if (scopeId === 'u2') {
-    chromeLerp      = 0.12; setSlider('t-chrome-lerp',      0.12); setVal('tv-chrome-lerp',      0.12);
-    dragSensitivity = 1.0;  setSlider('t-drag-sensitivity', 1.0);  setVal('tv-drag-sensitivity', 1.0);
-  } else if (scopeId === 'u3') {
-    imageScaleWhenFacts     = 0.65; setSlider('t-image-scale',      0.65); setVal('tv-image-scale',      0.65);
-    factsTransitionDuration = 300;  setSlider('t-facts-transition',  300); setVal('tv-facts-transition',  300, 0);
-  } else if (scopeId === 'u5') {
-    menuOpenDuration    = 200;  setSlider('t-menu-open',     200);  setVal('tv-menu-open',     200, 0);
-    menuBackdropOpacity = 0.75; setSlider('t-menu-backdrop', 0.75); setVal('tv-menu-backdrop', 0.75);
-    drawerSlideDuration = 150;  setSlider('t-drawer-slide',  150);  setVal('tv-drawer-slide',  150, 0);
-  }
-}
-
-// ─── Tuning panel wiring ──────────────────────────────────────────────────
-function initTuningWiring() {
-  // U6: enable toggle
-  const enableEl = $('t-enable');
-  if (enableEl) {
-    enableEl.addEventListener('change', () => {
-      feel.ENABLE_STAR_FIELD = enableEl.checked;
-      setup();
-    });
-  }
-
-  // U6: per-layer sliders
-  for (let li = 0; li < 3; li++) {
-    const l = li; // capture for closure
-    bindSlider(`t-count-${l}`,   `tv-count-${l}`,   v => { feel.starCount[l]   = Math.round(v); reinitLayer(l); }, 0);
-    bindSlider(`t-speed-${l}`,   `tv-speed-${l}`,   v => { feel.speedMult[l]   = v; });
-    bindSlider(`t-radius-${l}`,  `tv-radius-${l}`,  v => { feel.starRadius[l]  = v; }, 1);
-    bindSlider(`t-opacity-${l}`, `tv-opacity-${l}`, v => { feel.starOpacity[l] = v; });
-  }
-
-  // Inherited U1
-  bindSlider('t-drag-friction',   'tv-drag-friction',   v => { dragFriction    = v; });
-  bindSlider('t-snap-lerp',       'tv-snap-lerp',       v => { snapLerp        = v; });
-  bindSlider('t-velocity-cap',    'tv-velocity-cap',    v => { velocityCap     = v; }, 0);
-  bindSlider('t-scale-falloff',   'tv-scale-falloff',   v => { scaleFalloff    = v; });
-  bindSlider('t-opacity-falloff', 'tv-opacity-falloff', v => { opacityFalloff  = v; });
-
-  // Inherited U2
-  bindSlider('t-chrome-lerp',      'tv-chrome-lerp',      v => { chromeLerp      = v; });
-  bindSlider('t-drag-sensitivity', 'tv-drag-sensitivity', v => { dragSensitivity  = v; });
-
-  // Inherited U3
-  bindSlider('t-image-scale',      'tv-image-scale',      v => { imageScaleWhenFacts       = v; });
-  bindSlider('t-facts-transition', 'tv-facts-transition', v => { factsTransitionDuration   = v; }, 0);
-
-  // Inherited U5
-  bindSlider('t-menu-open',     'tv-menu-open',     v => { menuOpenDuration    = v; }, 0);
-  bindSlider('t-menu-backdrop', 'tv-menu-backdrop', v => { menuBackdropOpacity = v; });
-  bindSlider('t-drawer-slide',  'tv-drawer-slide',  v => { drawerSlideDuration = v; }, 0);
-
-  // Scope reset buttons
-  document.querySelectorAll('.scope-reset-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      resetScope(btn.dataset.reset);
-    });
-  });
-
-  // Fixture: auto-oscillate toggle
-  const autoToggle    = $('f-auto');
-  const autoSection   = $('fixture-auto-section');
-  const manualSection = $('fixture-manual-section');
+  var autoToggle    = document.getElementById('f-auto');
+  var autoSection   = document.getElementById('fixture-auto-section');
+  var manualSection = document.getElementById('fixture-manual-section');
 
   if (autoToggle) {
-    autoToggle.addEventListener('change', () => {
+    autoToggle.addEventListener('change', function () {
       autoEnabled = autoToggle.checked;
       if (autoSection)   autoSection.style.display   = autoEnabled ? '' : 'none';
       if (manualSection) manualSection.style.display = autoEnabled ? 'none' : '';
-      // Sync prevOffset to avoid a position jump on mode switch
       if (!autoEnabled) { prevOffset = manualOffset; currentOffset = manualOffset; }
     });
   }
 
-  bindSlider('f-osc-speed', 'fv-osc-speed', v => { autoSpeed     = v; });
-  bindSlider('f-osc-amp',   'fv-osc-amp',   v => { autoAmplitude = v; }, 0);
-  bindSlider('f-manual',    'fv-manual',     v => { manualOffset  = v; }, 0);
-
-  // Footer buttons
-  const refreshBtn  = $('btn-refresh');
-  const resetAllBtn = $('btn-reset-all');
-
-  if (refreshBtn)  refreshBtn.addEventListener('click', () => location.reload());
-  if (resetAllBtn) resetAllBtn.addEventListener('click', () => {
-    ['u6', 'u1', 'u2', 'u3', 'u5'].forEach(resetScope);
-    // Reset fixture state
-    autoEnabled = true; autoSpeed = 0.5; autoAmplitude = 200;
-    manualOffset = 0; autoTime = 0;
-    const at = $('f-auto'); if (at) at.checked = true;
-    setSlider('f-osc-speed', 0.5);  setVal('fv-osc-speed', 0.5);
-    setSlider('f-osc-amp',   200);  setVal('fv-osc-amp',   200, 0);
-    setSlider('f-manual',    0);    setVal('fv-manual',    0, 0);
-    if (autoSection)   autoSection.style.display   = '';
-    if (manualSection) manualSection.style.display = 'none';
-    document.querySelectorAll('.tune-value.changed').forEach(el => el.classList.remove('changed'));
+  document.getElementById('f-osc-speed').addEventListener('input', function () {
+    autoSpeed = parseFloat(this.value);
+    document.getElementById('fv-osc-speed').textContent = autoSpeed.toFixed(2);
   });
-}
+  document.getElementById('f-osc-amp').addEventListener('input', function () {
+    autoAmplitude = parseInt(this.value);
+    document.getElementById('fv-osc-amp').textContent = autoAmplitude;
+  });
+  document.getElementById('f-manual').addEventListener('input', function () {
+    manualOffset = parseInt(this.value);
+    document.getElementById('fv-manual').textContent = manualOffset;
+  });
 
-// ─── Init ─────────────────────────────────────────────────────────────────
-initTuningToggle();    // shared/tuning-panel.js
-initScopeCollapse();   // shared/tuning-panel.js
-initTuningWiring();
-setup();
+  // Additional listener to reset fixture state when panel fires btn-reset-all
+  var resetAllBtn = document.getElementById('btn-reset-all');
+  if (resetAllBtn) {
+    resetAllBtn.addEventListener('click', function () {
+      autoEnabled = true; autoSpeed = 0.5; autoAmplitude = 200;
+      manualOffset = 0; autoTime = 0;
+      if (autoToggle) autoToggle.checked = true;
+      document.getElementById('f-osc-speed').value = '0.5';
+      document.getElementById('fv-osc-speed').textContent = '0.50';
+      document.getElementById('f-osc-amp').value = '200';
+      document.getElementById('fv-osc-amp').textContent = '200';
+      document.getElementById('f-manual').value = '0';
+      document.getElementById('fv-manual').textContent = '0';
+      if (autoSection)   autoSection.style.display   = '';
+      if (manualSection) manualSection.style.display = 'none';
+    });
+  }
+});

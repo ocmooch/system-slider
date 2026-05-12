@@ -1,6 +1,5 @@
 // U2 — Slider Chrome
 // Reconstructed from confirmed feel values. Scroll engine inherited from U1.
-// Depends on globals: ALL_ENTRIES (fixture.js), initTuningToggle/initScopeCollapse (tuning-panel.js)
 
 // ── Feel value defaults ───────────────────────────────────────────────────
 const DEFAULTS = {
@@ -11,11 +10,24 @@ const DEFAULTS = {
   dragFriction:   0.94,
   velocityCap:    60,
 };
-const SCOPE_DEFAULTS = {
-  u2: { chromeLerp: 0.12 },
-  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, velocityCap: 60 },
-};
 let feel = { ...DEFAULTS };
+
+TuningPanel.register({
+  id: 'u2', label: 'u2 · slider chrome', current: true,
+  controls: [
+    { type: 'slider', id: 't-chromeLerp', label: 'chromeLerp', min: 0.01, max: 0.50, step: 0.01, decimals: 2, default: 0.12, onChange: function (v) { feel.chromeLerp = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u1', label: 'u1 · scroll engine', current: false,
+  controls: [
+    { type: 'slider', id: 't-scaleFalloff',   label: 'scaleFalloff',   min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.48, onChange: function (v) { feel.scaleFalloff = v; } },
+    { type: 'slider', id: 't-opacityFalloff', label: 'opacityFalloff', min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.60, onChange: function (v) { feel.opacityFalloff = v; } },
+    { type: 'slider', id: 't-snapLerp',       label: 'snapLerp',       min: 0.01, max: 0.30, step: 0.01, decimals: 2, default: 0.07, onChange: function (v) { feel.snapLerp = v; } },
+    { type: 'slider', id: 't-dragFriction',   label: 'dragFriction',   min: 0.70, max: 0.99, step: 0.01, decimals: 2, default: 0.94, onChange: function (v) { feel.dragFriction = v; } },
+    { type: 'slider', id: 't-velocityCap',    label: 'velocityCap',    min: 10,   max: 150,  step: 1,    decimals: 0, default: 60,   onChange: function (v) { feel.velocityCap = v; } },
+  ],
+});
 
 function isPortrait() { return window.matchMedia('(orientation: portrait)').matches; }
 function activeStride() { return S.portrait ? CARD_STRIDE_V : CARD_STRIDE_H; }
@@ -322,69 +334,13 @@ chromeTrackEl.addEventListener('click', e => {
   S.velocity = 0; S.mode = 'lerp';
 });
 
-// ── Tuning panel wiring ───────────────────────────────────────────────────
-const SLIDERS = [
-  { id:'sl-chromeLerp',     key:'chromeLerp',     tv:'tv-chromeLerp',     fmt: v => v.toFixed(2) },
-  { id:'sl-scaleFalloff',   key:'scaleFalloff',   tv:'tv-scaleFalloff',   fmt: v => v.toFixed(2) },
-  { id:'sl-opacityFalloff', key:'opacityFalloff', tv:'tv-opacityFalloff', fmt: v => v.toFixed(2) },
-  { id:'sl-snapLerp',       key:'snapLerp',       tv:'tv-snapLerp',       fmt: v => v.toFixed(2) },
-  { id:'sl-dragFriction',   key:'dragFriction',   tv:'tv-dragFriction',   fmt: v => v.toFixed(2) },
-  { id:'sl-velocityCap',    key:'velocityCap',    tv:'tv-velocityCap',    fmt: v => String(v) },
-];
-
-function syncSliderUI(key, val) {
-  const cfg = SLIDERS.find(s => s.key === key);
-  if (!cfg) return;
-  const sl = document.getElementById(cfg.id);
-  const tv = document.getElementById(cfg.tv);
-  if (!sl || !tv) return;
-  sl.value = val;
-  tv.textContent = cfg.fmt(val);
-  tv.classList.toggle('changed', Math.abs(val - DEFAULTS[key]) > 0.0001);
-}
-
-SLIDERS.forEach(cfg => {
-  const sl = document.getElementById(cfg.id);
-  const tv = document.getElementById(cfg.tv);
-  if (!sl || !tv) return;
-  sl.addEventListener('input', () => {
-    const v = parseFloat(sl.value);
-    feel[cfg.key] = v;
-    tv.textContent = cfg.fmt(v);
-    tv.classList.toggle('changed', Math.abs(v - DEFAULTS[cfg.key]) > 0.0001);
-  });
-});
-
-document.querySelectorAll('.scope-reset-btn').forEach(btn => {
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    const defs = SCOPE_DEFAULTS[btn.dataset.reset];
-    Object.entries(defs).forEach(([k, v]) => { feel[k] = v; syncSliderUI(k, v); });
-  });
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  feel = { ...DEFAULTS };
-  Object.entries(feel).forEach(([k, v]) => syncSliderUI(k, v));
-});
-
-document.getElementById('btn-refresh').addEventListener('click', () => {
-  resetState();
-  buildDOM();
-});
-
-// ── Fixture controls ──────────────────────────────────────────────────────
-document.getElementById('f-size').addEventListener('input', function() {
-  S.fixtureSize = parseInt(this.value);
-  document.getElementById('fv-size').textContent = S.fixtureSize;
-  resetState();
-  buildDOM();
-});
-
+// ── Fixture UI ────────────────────────────────────────────────────────────
 function updateAnchorUI() {
+  const valEl = document.getElementById('anchor-val');
+  if (!valEl) return;
   const n       = S.fixtureSize;
   const clamped = Math.min(S.anchorTarget, n);
-  document.getElementById('anchor-val').textContent  = clamped;
+  valEl.textContent = clamped;
   document.getElementById('fv-anchor').textContent   = clamped + ' / ' + n;
   const pct = n > 1 ? (clamped - 1) / (n - 1) : 0;
   document.getElementById('anchor-fill').style.width = (pct * 100) + '%';
@@ -392,15 +348,6 @@ function updateAnchorUI() {
   document.getElementById('anchor-dec').disabled = clamped <= 1;
   document.getElementById('anchor-inc').disabled = clamped >= n;
 }
-
-document.getElementById('anchor-dec').addEventListener('click', () => {
-  const c = Math.min(S.anchorTarget, S.fixtureSize);
-  if (c > 1) { S.anchorTarget = c - 1; updateAnchorUI(); resetState(); buildDOM(); }
-});
-document.getElementById('anchor-inc').addEventListener('click', () => {
-  const c = Math.min(S.anchorTarget, S.fixtureSize);
-  if (c < S.fixtureSize) { S.anchorTarget = c + 1; updateAnchorUI(); resetState(); buildDOM(); }
-});
 
 // ── Init ──────────────────────────────────────────────────────────────────
 function resetState() {
@@ -416,13 +363,12 @@ function resetState() {
   S.chromeDragging  = false;
   S.chromePos       = S.entries.length > 1 ? anchorIdx / (S.entries.length - 1) : 0;
   updateAnchorUI();
-  document.getElementById('fv-size').textContent = S.fixtureSize;
+  const fvSize = document.getElementById('fv-size');
+  if (fvSize) fvSize.textContent = S.fixtureSize;
 }
 
 resetState();
 buildDOM();
-initTuningToggle();
-initScopeCollapse();
 cancelAnimationFrame(raf);
 loop();
 
@@ -435,4 +381,55 @@ window.addEventListener('resize', () => {
     document.getElementById('chrome-thumb').style.left  = '';
     document.getElementById('chrome-thumb').style.top   = '';
   }
+});
+
+// ── Deferred: panel bar relocation + fixture injection ────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  const bar    = document.getElementById('tuning-bar');
+  const layout = document.getElementById('layout');
+  if (bar && layout) layout.appendChild(bar);
+
+  const footer = document.getElementById('tuning-footer');
+  if (footer) footer.insertAdjacentHTML('beforebegin',
+    '<div class="fixture-section">' +
+      '<div class="fixture-title">fixture</div>' +
+      '<div class="fixture-row">' +
+        '<span class="fixture-label">array size</span>' +
+        '<input class="fixture-slider" type="range" id="f-size" min="3" max="15" step="1" value="15">' +
+        '<span class="fixture-value" id="fv-size">15</span>' +
+      '</div>' +
+      '<div class="fixture-row" style="margin-top:4px">' +
+        '<span class="fixture-label">anchor position</span>' +
+        '<div class="stepper-wrap">' +
+          '<button class="step-btn" id="anchor-dec">−</button>' +
+          '<span class="step-value" id="anchor-val">8</span>' +
+          '<button class="step-btn" id="anchor-inc">+</button>' +
+          '<div class="step-track">' +
+            '<div class="step-fill" id="anchor-fill"></div>' +
+            '<div class="step-pip" id="anchor-pip"></div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="fixture-value" id="fv-anchor">8 / 15</span>' +
+      '</div>' +
+    '</div>'
+  );
+
+  const fvSize = document.getElementById('fv-size');
+  if (fvSize) fvSize.textContent = S.fixtureSize;
+  updateAnchorUI();
+
+  document.getElementById('f-size').addEventListener('input', function () {
+    S.fixtureSize = parseInt(this.value);
+    document.getElementById('fv-size').textContent = S.fixtureSize;
+    resetState();
+    buildDOM();
+  });
+  document.getElementById('anchor-dec').addEventListener('click', function () {
+    const c = Math.min(S.anchorTarget, S.fixtureSize);
+    if (c > 1) { S.anchorTarget = c - 1; updateAnchorUI(); resetState(); buildDOM(); }
+  });
+  document.getElementById('anchor-inc').addEventListener('click', function () {
+    const c = Math.min(S.anchorTarget, S.fixtureSize);
+    if (c < S.fixtureSize) { S.anchorTarget = c + 1; updateAnchorUI(); resetState(); buildDOM(); }
+  });
 });

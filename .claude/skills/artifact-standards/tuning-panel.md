@@ -4,7 +4,7 @@
 
 ## Structure
 
-The tuning panel is a standalone module at `artifacts/tuning-panel/` (`panel.css`, `panel.js`). New spikes load it and declare their scopes programmatically. Existing artifacts use the legacy inline markup pattern — both are valid.
+The tuning panel is a standalone module at `artifacts/tuning-panel/` (`panel.css`, `panel.js`). All spike artifacts load it and declare their scopes programmatically via `TuningPanel.register()`. `panel.css` is the complete source for all tuning panel styles, including the fixture section (`.fixture-section` block and stepper classes).
 
 ### New spike pattern
 
@@ -41,7 +41,7 @@ The same panel design is available in the running Next.js app as a fixed overlay
 
 - **Current spike block** — `current: true`, expanded, full opacity. Contains only the feel values this spike introduces.
 - **Inherited spike blocks** — `current: false`, collapsed, 50% opacity. Labeled `inherited · {spike-id} {spike-name}`. Adjustable when expanded; changes are local to this artifact instance only.
-- **Fixture section** — array size slider and anchor position stepper. Not yet in the programmatic API; legacy artifacts implement inline.
+- **Fixture section** — array size slider, anchor position stepper, and any spike-specific controls (e.g. U4 tab row, U6 oscillate toggle). Not in the programmatic API — injected by each spike's `DOMContentLoaded` listener via `footer.insertAdjacentHTML('beforebegin', html)` after the panel builds its structure.
 - **Footer** — Refresh and Reset all defaults buttons.
 
 Each spike exposes only the values it introduced. Changing an inherited value in a later artifact does not propagate back to the originating spike — intentional affordance for testing feel interactions across spikes.

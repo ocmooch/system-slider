@@ -45,6 +45,24 @@
 .tune-value.changed { color: var(--text-primary); }
 .tune-toggle { width: 14px; height: 14px; cursor: pointer; accent-color: var(--text-secondary); }
 
+/* ── Fixture section ─────────────────────────────────────────────────────── */
+
+.fixture-section { padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); }
+.fixture-title { font-size: 10px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 8px; }
+.fixture-row { display: flex; align-items: center; gap: 12px; height: 28px; }
+.fixture-label { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); width: 150px; flex-shrink: 0; letter-spacing: 0.02em; }
+.fixture-slider { flex: 1; height: 3px; -webkit-appearance: none; appearance: none; background: var(--chrome-track); border-radius: 2px; outline: none; cursor: pointer; }
+.fixture-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text-secondary); cursor: grab; }
+.fixture-value { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); width: 44px; text-align: right; flex-shrink: 0; }
+.stepper-wrap { display: flex; align-items: center; gap: 6px; flex: 1; }
+.step-btn { width: 22px; height: 22px; border-radius: 4px; background: none; border: 1px solid var(--border-subtle); color: var(--text-tertiary); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0; transition: border-color 0.15s, color 0.15s; }
+.step-btn:hover { border-color: var(--border-active); color: var(--text-primary); }
+.step-btn:disabled { opacity: 0.25; cursor: default; }
+.step-value { font-size: 13px; font-family: 'SF Mono', monospace; color: var(--text-primary); min-width: 28px; text-align: center; flex-shrink: 0; }
+.step-track { flex: 1; height: 3px; background: var(--chrome-track); border-radius: 2px; position: relative; }
+.step-fill { height: 100%; background: var(--chrome-fill); border-radius: 2px; pointer-events: none; }
+.step-pip { width: 8px; height: 8px; border-radius: 50%; background: var(--chrome-thumb); position: absolute; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+
 /* ── Footer ──────────────────────────────────────────────────────────────── */
 
 #tuning-footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); gap: 8px; }

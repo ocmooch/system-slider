@@ -1,5 +1,5 @@
 // MDS — Minimum Demonstrable Slice
-// Depends on globals: ALL_ENTRIES (fixture.js), initTuningToggle/initScopeCollapse (tuning-panel.js)
+// Depends on globals: ALL_ENTRIES (fixture.js), TuningPanel (tuning-panel/panel.js)
 
 // ── Feel value defaults ───────────────────────────────────────────────────
 const DEFAULTS = {
@@ -12,12 +12,32 @@ const DEFAULTS = {
   imageScaleWhenFacts:     0.65,
   factsTransitionDuration: 300,
 };
-const SCOPE_DEFAULTS = {
-  u1: { scaleFalloff: 0.48, opacityFalloff: 0.60, snapLerp: 0.07, dragFriction: 0.94, velocityCap: 60 },
-  u2: { chromeLerp: 0.12 },
-  u3: { imageScaleWhenFacts: 0.65, factsTransitionDuration: 300 },
-};
 let feel = { ...DEFAULTS };
+
+// ── Scope registrations ───────────────────────────────────────────────────
+TuningPanel.register({
+  id: 'u1', label: 'u1 · scroll engine', current: false,
+  controls: [
+    { type: 'slider', id: 't-scaleFalloff',   label: 'scaleFalloff',   min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.48, onChange: function (v) { feel.scaleFalloff   = v; } },
+    { type: 'slider', id: 't-opacityFalloff', label: 'opacityFalloff', min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.60, onChange: function (v) { feel.opacityFalloff = v; } },
+    { type: 'slider', id: 't-snapLerp',       label: 'snapLerp',       min: 0.01, max: 0.30, step: 0.01, decimals: 2, default: 0.07, onChange: function (v) { feel.snapLerp       = v; } },
+    { type: 'slider', id: 't-dragFriction',   label: 'dragFriction',   min: 0.70, max: 0.99, step: 0.01, decimals: 2, default: 0.94, onChange: function (v) { feel.dragFriction   = v; } },
+    { type: 'slider', id: 't-velocityCap',    label: 'velocityCap',    min: 10,   max: 150,  step: 1,    decimals: 0, default: 60,   onChange: function (v) { feel.velocityCap    = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u2', label: 'u2 · slider chrome', current: false,
+  controls: [
+    { type: 'slider', id: 't-chromeLerp', label: 'chromeLerp', min: 0.01, max: 0.50, step: 0.01, decimals: 2, default: 0.12, onChange: function (v) { feel.chromeLerp = v; } },
+  ],
+});
+TuningPanel.register({
+  id: 'u3', label: 'u3 · entry card', current: false,
+  controls: [
+    { type: 'slider', id: 't-imgScale',  label: 'imageScaleWhenFacts',     min: 0.30, max: 1.00, step: 0.01, decimals: 2, default: 0.65, onChange: function (v) { feel.imageScaleWhenFacts     = v; applyFacts(); } },
+    { type: 'slider', id: 't-factsDur', label: 'factsTransitionDuration', min: 100,  max: 1000, step: 50,   decimals: 0, default: 300,  onChange: function (v) { feel.factsTransitionDuration = v; applyCSSVars(); } },
+  ],
+});
 
 function isPortrait() { return window.matchMedia('(orientation: portrait)').matches; }
 function activeStride() { return S.portrait ? CARD_STRIDE_V : CARD_STRIDE_H; }
@@ -25,11 +45,11 @@ function activeStride() { return S.portrait ? CARD_STRIDE_V : CARD_STRIDE_H; }
 // ── Layout constants ──────────────────────────────────────────────────────
 const CARD_W          = 260;
 const CARD_MARGIN_H   = 32;
-const CARD_STRIDE_H   = CARD_W + CARD_MARGIN_H * 2;      // 324 — horizontal
+const CARD_STRIDE_H   = CARD_W + CARD_MARGIN_H * 2;
 
-const CARD_H_PORTRAIT = 208;  // image(140) + info(66) + border(2)
+const CARD_H_PORTRAIT = 208;
 const CARD_MARGIN_V   = 16;
-const CARD_STRIDE_V   = CARD_H_PORTRAIT + CARD_MARGIN_V * 2;  // 240 — portrait
+const CARD_STRIDE_V   = CARD_H_PORTRAIT + CARD_MARGIN_V * 2;
 
 const DRAG_THRESHOLD  = 8;
 
@@ -64,9 +84,9 @@ let raf;
 function buildEntries() {
   const n = S.fixtureSize;
   const anchorIdx = Math.min(S.anchorTarget, n) - 1;
-  return ALL_ENTRIES.slice(0, n).map((e, i) => ({
-    ...e, position: i + 1, anchor: i === anchorIdx,
-  }));
+  return ALL_ENTRIES.slice(0, n).map(function (e, i) {
+    return Object.assign({}, e, { position: i + 1, anchor: i === anchorIdx });
+  });
 }
 
 // ── Facts ─────────────────────────────────────────────────────────────────
@@ -81,7 +101,7 @@ function closeFacts() {
 }
 function applyFacts() {
   const targetH = Math.round(180 * feel.imageScaleWhenFacts);
-  S.entries.forEach((_, i) => {
+  S.entries.forEach(function (_, i) {
     const el = document.getElementById('ec' + i);
     const iw = document.getElementById('iw' + i);
     if (!el || !iw) return;
@@ -99,29 +119,29 @@ function applyFacts() {
 function buildDOM() {
   const track = document.getElementById('track');
   track.innerHTML = '';
-  S.entries.forEach((entry, i) => {
+  S.entries.forEach(function (entry, i) {
     const el = document.createElement('div');
     el.className = 'entry';
     el.id = 'ec' + i;
     const posLabel = entry.anchor ? 'anchor' : 'pos ' + entry.position;
     el.innerHTML =
-      `<div class="entry-image-wrap" id="iw${i}">` +
-        `<div class="entry-image-area">` +
-          `<div class="entry-emoji">${entry.emoji}</div>` +
-        `</div>` +
-      `</div>` +
-      `<div class="entry-info">` +
-        `<div class="entry-label">${entry.label}</div>` +
-        `<div class="entry-pos">${posLabel}</div>` +
-      `</div>` +
-      `<div class="entry-facts">` +
-        `<div class="entry-facts-text">${entry.facts}</div>` +
-        `<div class="entry-facts-hint">tap to close</div>` +
-      `</div>`;
+      '<div class="entry-image-wrap" id="iw' + i + '">' +
+        '<div class="entry-image-area">' +
+          '<div class="entry-emoji">' + entry.emoji + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="entry-info">' +
+        '<div class="entry-label">' + entry.label + '</div>' +
+        '<div class="entry-pos">' + posLabel + '</div>' +
+      '</div>' +
+      '<div class="entry-facts">' +
+        '<div class="entry-facts-text">' + entry.facts + '</div>' +
+        '<div class="entry-facts-hint">tap to close</div>' +
+      '</div>';
     track.appendChild(el);
   });
-  document.getElementById('label-left').textContent  = S.entries[0]?.label || '';
-  document.getElementById('label-right').textContent = S.entries[S.entries.length - 1]?.label || '';
+  document.getElementById('label-left').textContent  = S.entries[0]    ? S.entries[0].label                      : '';
+  document.getElementById('label-right').textContent = S.entries.length ? S.entries[S.entries.length - 1].label  : '';
 }
 
 // ── Snap ──────────────────────────────────────────────────────────────────
@@ -159,23 +179,23 @@ function render() {
   if (S.portrait) {
     const vh = stageEl2.offsetHeight;
     const offset = vh / 2 - CARD_H_PORTRAIT / 2 - S.pos * CARD_STRIDE_V;
-    document.getElementById('track').style.transform = `translateY(${offset.toFixed(2)}px)`;
+    document.getElementById('track').style.transform = 'translateY(' + offset.toFixed(2) + 'px)';
   } else {
     const vw = stageEl2.offsetWidth;
     const offset = vw / 2 - CARD_W / 2 - S.pos * CARD_STRIDE_H;
-    document.getElementById('track').style.transform = `translateX(${offset.toFixed(2)}px)`;
+    document.getElementById('track').style.transform = 'translateX(' + offset.toFixed(2) + 'px)';
   }
 
-  S.entries.forEach((_, i) => {
+  S.entries.forEach(function (_, i) {
     const el = document.getElementById('ec' + i);
     if (!el) return;
-    const dist = Math.abs(S.pos - i);
+    const dist    = Math.abs(S.pos - i);
     const scale   = Math.max(0.28, 1 - feel.scaleFalloff   * dist);
     const opacity = Math.max(0.10, 1 - feel.opacityFalloff * dist);
-    el.style.transform = `scale(${scale.toFixed(4)})`;
+    el.style.transform = 'scale(' + scale.toFixed(4) + ')';
     el.style.opacity   = opacity.toFixed(4);
 
-    const isActive = i === S.targetIndex;
+    const isActive  = i === S.targetIndex;
     const wasActive = el.classList.contains('active');
     if (isActive && !wasActive) {
       el.classList.add('active');
@@ -197,7 +217,9 @@ function render() {
   }
 
   document.getElementById('debug').textContent =
-    `pos: ${S.pos.toFixed(3)}  ·  index: ${S.targetIndex}  ·  vel: ${S.velocity.toFixed(2)}  ·  mode: ${S.mode}  ·  entries: ${S.entries.length}`;
+    'pos: ' + S.pos.toFixed(3) + '  ·  index: ' + S.targetIndex +
+    '  ·  vel: ' + S.velocity.toFixed(2) + '  ·  mode: ' + S.mode +
+    '  ·  entries: ' + S.entries.length;
 }
 
 // ── Stage pointer handling (unified drag + tap) ───────────────────────────
@@ -244,7 +266,7 @@ function onPointerUp(x) {
   stageEl.classList.remove('dragging');
 
   if (!S.dragCommitted) {
-    const entry = S.pointerTarget?.closest('.entry');
+    const entry = S.pointerTarget && S.pointerTarget.closest('.entry');
     if (entry) {
       const idx = parseInt(entry.id.replace('ec', ''));
       if (idx === S.targetIndex) {
@@ -280,18 +302,18 @@ function onPointerUp(x) {
   }
 }
 
-stageEl.addEventListener('mousedown', e => {
+stageEl.addEventListener('mousedown', function (e) {
   if (!e.target.closest('#chrome-track')) onPointerDown(e.clientX, e.clientY, e.target);
 });
-window.addEventListener('mousemove',  e => onPointerMove(S.portrait ? e.clientY : e.clientX));
-window.addEventListener('mouseup',    e => onPointerUp(S.portrait ? e.clientY : e.clientX));
+window.addEventListener('mousemove',  function (e) { onPointerMove(S.portrait ? e.clientY : e.clientX); });
+window.addEventListener('mouseup',    function (e) { onPointerUp(S.portrait ? e.clientY : e.clientX); });
 
-stageEl.addEventListener('touchstart', e => {
+stageEl.addEventListener('touchstart', function (e) {
   if (!e.target.closest('#chrome-track') && !e.target.closest('#chrome-thumb')) {
     onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
   }
 }, { passive: true });
-window.addEventListener('touchmove', e => {
+window.addEventListener('touchmove', function (e) {
   if (S.chromeDragging) {
     const rect = chromeTrackEl.getBoundingClientRect();
     const pct  = S.portrait
@@ -303,7 +325,7 @@ window.addEventListener('touchmove', e => {
     onPointerMove(S.portrait ? e.touches[0].clientY : e.touches[0].clientX);
   }
 }, { passive: true });
-window.addEventListener('touchend', e => {
+window.addEventListener('touchend', function (e) {
   if (S.chromeDragging) {
     S.chromeDragging = false;
     thumbEl.classList.remove('dragging');
@@ -313,8 +335,8 @@ window.addEventListener('touchend', e => {
   }
 });
 
-// ── Wheel — one tick = one card, rapid ticks accumulate ──────────────────
-stageEl.addEventListener('wheel', e => {
+// ── Wheel — one tick = one card ───────────────────────────────────────────
+stageEl.addEventListener('wheel', function (e) {
   e.preventDefault();
   const dir = Math.sign(e.deltaX || e.deltaY);
   const n = S.entries.length;
@@ -327,19 +349,19 @@ stageEl.addEventListener('wheel', e => {
 const thumbEl       = document.getElementById('chrome-thumb');
 const chromeTrackEl = document.getElementById('chrome-track');
 
-thumbEl.addEventListener('mousedown', e => {
+thumbEl.addEventListener('mousedown', function (e) {
   e.stopPropagation();
   S.chromeDragging = true;
   thumbEl.classList.add('dragging');
   S.velocity = 0; S.mode = 'idle';
 });
-thumbEl.addEventListener('touchstart', e => {
+thumbEl.addEventListener('touchstart', function (e) {
   e.stopPropagation();
   S.chromeDragging = true;
   thumbEl.classList.add('dragging');
   S.velocity = 0; S.mode = 'idle';
 }, { passive: true });
-window.addEventListener('mousemove', e => {
+window.addEventListener('mousemove', function (e) {
   if (!S.chromeDragging) return;
   const rect = chromeTrackEl.getBoundingClientRect();
   const pct  = S.portrait
@@ -348,14 +370,14 @@ window.addEventListener('mousemove', e => {
   S.pos = pct * (S.entries.length - 1);
   S.targetIndex = Math.round(S.pos);
 });
-window.addEventListener('mouseup', () => {
+window.addEventListener('mouseup', function () {
   if (S.chromeDragging) {
     S.chromeDragging = false;
     thumbEl.classList.remove('dragging');
     snapNearest();
   }
 });
-chromeTrackEl.addEventListener('click', e => {
+chromeTrackEl.addEventListener('click', function (e) {
   if (S.chromeDragging) return;
   const rect = chromeTrackEl.getBoundingClientRect();
   const pct  = S.portrait
@@ -366,83 +388,20 @@ chromeTrackEl.addEventListener('click', e => {
   closeFacts();
 });
 
-// ── Tuning panel wiring ───────────────────────────────────────────────────
+// ── CSS vars ──────────────────────────────────────────────────────────────
 function applyCSSVars() {
   const r = document.documentElement.style;
   r.setProperty('--facts-ms',  feel.factsTransitionDuration + 'ms');
   r.setProperty('--img-scale', feel.imageScaleWhenFacts);
 }
 
-const SLIDERS = [
-  { id:'sl-scaleFalloff',   key:'scaleFalloff',            tv:'tv-scaleFalloff',   fmt: v => v.toFixed(2) },
-  { id:'sl-opacityFalloff', key:'opacityFalloff',          tv:'tv-opacityFalloff', fmt: v => v.toFixed(2) },
-  { id:'sl-snapLerp',       key:'snapLerp',                tv:'tv-snapLerp',       fmt: v => v.toFixed(2) },
-  { id:'sl-dragFriction',   key:'dragFriction',            tv:'tv-dragFriction',   fmt: v => v.toFixed(2) },
-  { id:'sl-velocityCap',    key:'velocityCap',             tv:'tv-velocityCap',    fmt: v => String(v) },
-  { id:'sl-chromeLerp',     key:'chromeLerp',              tv:'tv-chromeLerp',     fmt: v => v.toFixed(2) },
-  { id:'sl-imgScale',       key:'imageScaleWhenFacts',     tv:'tv-imgScale',       fmt: v => v.toFixed(2) },
-  { id:'sl-factsDur',       key:'factsTransitionDuration', tv:'tv-factsDur',       fmt: v => v + 'ms' },
-];
-
-function syncSliderUI(key, val) {
-  const cfg = SLIDERS.find(s => s.key === key);
-  if (!cfg) return;
-  const sl = document.getElementById(cfg.id);
-  const tv = document.getElementById(cfg.tv);
-  if (!sl || !tv) return;
-  sl.value = val;
-  tv.textContent = cfg.fmt(val);
-  tv.classList.toggle('changed', Math.abs(val - DEFAULTS[key]) > 0.0001);
-}
-
-SLIDERS.forEach(cfg => {
-  const sl = document.getElementById(cfg.id);
-  const tv = document.getElementById(cfg.tv);
-  if (!sl || !tv) return;
-  sl.addEventListener('input', () => {
-    const v = parseFloat(sl.value);
-    feel[cfg.key] = v;
-    tv.textContent = cfg.fmt(v);
-    tv.classList.toggle('changed', Math.abs(v - DEFAULTS[cfg.key]) > 0.0001);
-    applyCSSVars();
-    if (cfg.key === 'imageScaleWhenFacts') applyFacts();
-  });
-});
-
-document.querySelectorAll('.scope-reset-btn').forEach(btn => {
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    const defs = SCOPE_DEFAULTS[btn.dataset.reset];
-    Object.entries(defs).forEach(([k, v]) => { feel[k] = v; syncSliderUI(k, v); });
-    applyCSSVars();
-    applyFacts();
-  });
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  feel = { ...DEFAULTS };
-  Object.entries(feel).forEach(([k, v]) => syncSliderUI(k, v));
-  applyCSSVars();
-  applyFacts();
-});
-
-document.getElementById('btn-refresh').addEventListener('click', () => {
-  resetState();
-  buildDOM();
-});
-
-// ── Fixture controls ──────────────────────────────────────────────────────
-document.getElementById('f-size').addEventListener('input', function() {
-  S.fixtureSize = parseInt(this.value);
-  document.getElementById('fv-size').textContent = S.fixtureSize;
-  resetState();
-  buildDOM();
-});
-
+// ── Fixture updaters ──────────────────────────────────────────────────────
 function updateAnchorUI() {
+  const valEl = document.getElementById('anchor-val');
+  if (!valEl) return;
   const n       = S.fixtureSize;
   const clamped = Math.min(S.anchorTarget, n);
-  document.getElementById('anchor-val').textContent  = clamped;
+  valEl.textContent = clamped;
   document.getElementById('fv-anchor').textContent   = clamped + ' / ' + n;
   const pct = n > 1 ? (clamped - 1) / (n - 1) : 0;
   document.getElementById('anchor-fill').style.width = (pct * 100) + '%';
@@ -450,15 +409,6 @@ function updateAnchorUI() {
   document.getElementById('anchor-dec').disabled = clamped <= 1;
   document.getElementById('anchor-inc').disabled = clamped >= n;
 }
-
-document.getElementById('anchor-dec').addEventListener('click', () => {
-  const c = Math.min(S.anchorTarget, S.fixtureSize);
-  if (c > 1) { S.anchorTarget = c - 1; updateAnchorUI(); resetState(); buildDOM(); }
-});
-document.getElementById('anchor-inc').addEventListener('click', () => {
-  const c = Math.min(S.anchorTarget, S.fixtureSize);
-  if (c < S.fixtureSize) { S.anchorTarget = c + 1; updateAnchorUI(); resetState(); buildDOM(); }
-});
 
 // ── Init ──────────────────────────────────────────────────────────────────
 function resetState() {
@@ -475,18 +425,17 @@ function resetState() {
   S.factsOpen       = false;
   S.chromePos       = S.entries.length > 1 ? anchorIdx / (S.entries.length - 1) : 0;
   updateAnchorUI();
-  document.getElementById('fv-size').textContent = S.fixtureSize;
+  const fvSize = document.getElementById('fv-size');
+  if (fvSize) fvSize.textContent = S.fixtureSize;
 }
 
 applyCSSVars();
 resetState();
 buildDOM();
-initTuningToggle();
-initScopeCollapse();
 cancelAnimationFrame(raf);
 loop();
 
-window.addEventListener('resize', () => {
+window.addEventListener('resize', function () {
   const wasPortrait = S.portrait;
   S.portrait = isPortrait();
   if (wasPortrait !== S.portrait) {
@@ -495,4 +444,55 @@ window.addEventListener('resize', () => {
     document.getElementById('chrome-thumb').style.left  = '';
     document.getElementById('chrome-thumb').style.top   = '';
   }
+});
+
+// ── Tuning panel fixture injection ────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  var bar    = document.getElementById('tuning-bar');
+  var layout = document.getElementById('layout');
+  if (bar && layout) layout.appendChild(bar);
+
+  var footer = document.getElementById('tuning-footer');
+  if (footer) footer.insertAdjacentHTML('beforebegin',
+    '<div class="fixture-section">' +
+      '<div class="fixture-title">fixture</div>' +
+      '<div class="fixture-row">' +
+        '<span class="fixture-label">array size</span>' +
+        '<input class="fixture-slider" type="range" id="f-size" min="3" max="15" step="1" value="15">' +
+        '<span class="fixture-value" id="fv-size">15</span>' +
+      '</div>' +
+      '<div class="fixture-row" style="margin-top:4px">' +
+        '<span class="fixture-label">anchor position</span>' +
+        '<div class="stepper-wrap">' +
+          '<button class="step-btn" id="anchor-dec">−</button>' +
+          '<span class="step-value" id="anchor-val">8</span>' +
+          '<button class="step-btn" id="anchor-inc">+</button>' +
+          '<div class="step-track">' +
+            '<div class="step-fill" id="anchor-fill"></div>' +
+            '<div class="step-pip" id="anchor-pip"></div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="fixture-value" id="fv-anchor">8 / 15</span>' +
+      '</div>' +
+    '</div>'
+  );
+
+  var fvSize = document.getElementById('fv-size');
+  if (fvSize) fvSize.textContent = S.fixtureSize;
+  updateAnchorUI();
+
+  document.getElementById('f-size').addEventListener('input', function () {
+    S.fixtureSize = parseInt(this.value);
+    document.getElementById('fv-size').textContent = S.fixtureSize;
+    resetState();
+    buildDOM();
+  });
+  document.getElementById('anchor-dec').addEventListener('click', function () {
+    const c = Math.min(S.anchorTarget, S.fixtureSize);
+    if (c > 1) { S.anchorTarget = c - 1; updateAnchorUI(); resetState(); buildDOM(); }
+  });
+  document.getElementById('anchor-inc').addEventListener('click', function () {
+    const c = Math.min(S.anchorTarget, S.fixtureSize);
+    if (c < S.fixtureSize) { S.anchorTarget = c + 1; updateAnchorUI(); resetState(); buildDOM(); }
+  });
 });
