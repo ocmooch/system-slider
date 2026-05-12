@@ -6,8 +6,9 @@
 <title>U4 — Input &amp; Confirmation Flow</title>
 <link rel="stylesheet" href="shared/base.css">
 <link rel="stylesheet" href="shared/components.css">
-<link rel="stylesheet" href="shared/tuning-panel.css">
+<link rel="stylesheet" href="../tuning-panel/panel.css">
 <link rel="stylesheet" href="spike.css">
+<script src="../tuning-panel/panel.js"></script>
 </head>
 <body>
 <div id="layout">
@@ -55,40 +56,8 @@
 
   <div id="debug"></div>
 
-  <div id="tuning-bar">
-    <button id="tuning-toggle">▸ tuning</button>
-    <div id="tuning-panel">
-      <div id="tuning-inner">
-
-        <!-- Fixture -->
-        <div class="fixture-section">
-          <div class="fixture-title">fixture</div>
-          <div class="fixture-row">
-            <span class="fixture-label">call 1 response</span>
-            <div class="eval-tab-row">
-              <button class="eval-tab-btn active" data-case="clean">clean</button>
-              <button class="eval-tab-btn" data-case="corrected">corrected</button>
-              <button class="eval-tab-btn" data-case="ambiguous">ambiguous</button>
-            </div>
-          </div>
-          <div class="fixture-row" style="margin-top:4px">
-            <span class="fixture-label">validation delay</span>
-            <input class="fixture-slider" type="range" id="sl-delay" min="0" max="2000" step="100" value="800">
-            <span class="fixture-value" id="tv-delay">800ms</span>
-          </div>
-        </div>
-
-        <div id="tuning-footer">
-          <button class="footer-btn" id="btn-refresh">refresh</button>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
 </div>
 <script src="shared/fixture.js"></script>
-<script src="shared/tuning-panel.js"></script>
 <script src="spike.js"></script>
 </body>
 </html>

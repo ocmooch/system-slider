@@ -4,7 +4,7 @@
 
 ## Structure
 
-The tuning panel is a standalone module at `artifacts/tuning-panel/` (`panel.css`, `panel.js`). New spikes load it and declare their scopes programmatically. Existing artifacts use the legacy inline markup pattern — both are valid.
+The tuning panel is a standalone module at `artifacts/tuning-panel/` (`panel.css`, `panel.js`). All spike artifacts load it and declare their scopes programmatically via `TuningPanel.register()`. `panel.css` is the complete source for all tuning panel styles, including the fixture section (`.fixture-section` block and stepper classes).
 
 ### New spike pattern
 
@@ -25,6 +25,10 @@ TuningPanel.register({
     { type: 'section', label: 'star density' },
     { type: 'slider',  id: 't-count-0', label: 'starCount[0] foreground',
       min: 5, max: 400, step: 1, decimals: 0, default: 100, onChange: v => { ... } },
+  ],
+  exitConditions: [
+    { id: 'u6-ec-1', label: 'Stars render across all depth layers with distinct visual character' },
+    { id: 'u6-ec-2', label: 'Each layer moves at a visibly different rate' },
   ]
 });
 ```
@@ -32,6 +36,8 @@ TuningPanel.register({
 The panel builds and mounts its own HTML on DOMContentLoaded. No `initTuningToggle()` or `initScopeCollapse()` calls are needed.
 
 **Control types:** `slider` (range input + live value display), `toggle` (checkbox), `section` (label row, no id).
+
+**`exitConditions`** — optional array of `{ id, label }` objects. When present, the panel renders a pass/fail evaluation block at the bottom of the scope rows. Exit condition ids should match the pre-build.md exit condition section for that spike (copy them verbatim). Omit for inherited scopes.
 
 ### App integration
 
@@ -41,8 +47,8 @@ The same panel design is available in the running Next.js app as a fixed overlay
 
 - **Current spike block** — `current: true`, expanded, full opacity. Contains only the feel values this spike introduces.
 - **Inherited spike blocks** — `current: false`, collapsed, 50% opacity. Labeled `inherited · {spike-id} {spike-name}`. Adjustable when expanded; changes are local to this artifact instance only.
-- **Fixture section** — array size slider and anchor position stepper. Not yet in the programmatic API; legacy artifacts implement inline.
-- **Footer** — Refresh and Reset all defaults buttons.
+- **Fixture section** — array size slider, anchor position stepper, and any spike-specific controls (e.g. U4 tab row, U6 oscillate toggle). Not in the programmatic API — injected by each spike's `DOMContentLoaded` listener via `footer.insertAdjacentHTML('beforebegin', html)` after the panel builds its structure.
+- **Footer** — Refresh and Reset all defaults buttons, plus the export section below them.
 
 Each spike exposes only the values it introduced. Changing an inherited value in a later artifact does not propagate back to the originating spike — intentional affordance for testing feel interactions across spikes.
 
@@ -139,7 +145,8 @@ Artifacts are static snapshots. When confirmed feel values change, prior artifac
 ### Footer
 
 ```css
-#tuning-footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); gap: 8px; }
+#tuning-footer { display: flex; flex-direction: column; border-top: 1px solid var(--border-subtle); }
+#tuning-footer-btns { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 8px; gap: 8px; }
 .footer-btn {
   font-size: 11px; font-family: 'SF Mono', monospace;
   color: var(--text-dim); background: none;
@@ -148,7 +155,45 @@ Artifacts are static snapshots. When confirmed feel values change, prior artifac
   transition: color 0.15s, border-color 0.15s;
 }
 .footer-btn:hover { color: var(--text-tertiary); border-color: var(--border-active); }
-.footer-btns { display: flex; gap: 8px; }
+```
+
+### Exit conditions
+
+```css
+.exit-conditions { border-top: 1px solid var(--border-subtle); margin-top: 8px; padding-top: 8px; }
+.exit-conditions-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.exit-conditions-label { font-size: 10px; font-family: 'SF Mono', monospace; color: var(--text-dim); letter-spacing: 0.04em; text-transform: uppercase; }
+.scope-badge { font-size: 10px; font-family: 'SF Mono', monospace; background: var(--bg-deep); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border-subtle); color: var(--text-dim); margin-left: 6px; }
+.scope-badge.all-pass { border-color: #4ade80; color: #4ade80; }
+.scope-badge.has-fail { border-color: #f87171; color: #f87171; }
+.ec-row { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.ec-toggle { display: flex; gap: 4px; flex-shrink: 0; padding-top: 1px; }
+.ec-btn { width: 18px; height: 18px; border-radius: 3px; background: none; border: 1px solid var(--border-subtle); color: var(--text-dim); font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, color 0.15s; padding: 0; flex-shrink: 0; }
+.ec-btn:hover { border-color: var(--border-active); color: var(--text-tertiary); }
+.ec-btn.active-pass { border-color: #4ade80; color: #4ade80; }
+.ec-btn.active-fail { border-color: #f87171; color: #f87171; }
+.ec-label { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-tertiary); flex: 1; line-height: 1.4; }
+.ec-note { display: none; width: 100%; margin-top: 2px; margin-bottom: 4px; font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 6px 8px; resize: vertical; min-height: 48px; max-height: 120px; outline: none; }
+```
+
+### Export section
+
+```css
+#export-section { padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); }
+#export-status-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.export-label { font-size: 10px; font-family: 'SF Mono', monospace; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#export-status { font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 3px 6px; flex: 1; cursor: pointer; outline: none; }
+#export-context-select { font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 3px 6px; cursor: pointer; outline: none; }
+#export-prompt-toggle { font-size: 10px; font-family: 'SF Mono', monospace; background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 2px 4px; white-space: nowrap; }
+#export-artifact-id { display: none; width: 100%; font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 3px 8px; margin-bottom: 6px; outline: none; }
+#export-prompt { display: none; width: 100%; font-size: 11px; font-family: 'SF Mono', monospace; background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); padding: 6px 8px; resize: vertical; min-height: 52px; max-height: 120px; outline: none; margin-bottom: 6px; }
+#export-actions { display: flex; align-items: center; gap: 8px; }
+#btn-export { font-size: 11px; font-family: 'SF Mono', monospace; background: none; border: 1px solid var(--border-subtle); border-radius: 5px; color: var(--text-secondary); padding: 5px 14px; cursor: pointer; letter-spacing: 0.02em; transition: color 0.15s, border-color 0.15s; }
+#btn-export:hover { color: var(--text-primary); border-color: var(--border-active); }
+#export-confirm { font-size: 11px; font-family: 'SF Mono', monospace; color: #4ade80; opacity: 0; transition: opacity 0.2s; }
+#export-confirm.visible { opacity: 1; }
+.export-help { font-size: 10px; font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace; color: var(--text-dim); line-height: 1.6; margin-bottom: 6px; padding: 0 2px; }
+.export-help strong { color: var(--text-tertiary); font-style: normal; }
 ```
 
 ---
@@ -214,9 +259,41 @@ Artifacts are static snapshots. When confirmed feel values change, prior artifac
 
       <!-- Footer -->
       <div id="tuning-footer">
-        <button class="footer-btn" id="btn-refresh">refresh</button>
-        <div class="footer-btns">
+        <div id="tuning-footer-btns">
+          <button class="footer-btn" id="btn-refresh">refresh</button>
           <button class="footer-btn" id="btn-reset-all">reset all defaults</button>
+        </div>
+        <!-- Export section — built by panel.js, shown below footer buttons -->
+        <div id="export-section">
+          <div id="export-status-row">
+            <span class="export-label">export</span>
+            <select id="export-status">
+              <option value="auto">auto · in-progress</option>
+              <option value="values-ready">values-ready</option>
+              <option value="prompt-only">prompt-only</option>
+              <option value="exit-conditions-met">exit-conditions-met</option>
+              <option value="in-progress">in-progress</option>
+            </select>
+            <select id="export-context-select">
+              <option value="app">app</option>
+              <option value="spike">spike</option>
+            </select>
+            <button id="export-prompt-toggle">▸ prompt</button>
+          </div>
+          <!-- Help text: status values -->
+          <div class="export-help"><strong>status</strong> tells the handler what action to take — <strong>auto</strong> = inferred from exit conditions and value changes · <strong>values-ready</strong> = apply changed feel values to the target · <strong>prompt-only</strong> = no value changes, handler reads prompt text only · <strong>exit-conditions-met</strong> = all conditions passed, spike ready to close · <strong>in-progress</strong> = session snapshot, no action taken</div>
+          <!-- Help text: context -->
+          <div class="export-help"><strong>context</strong> sets where values are applied — <strong>app</strong> = feel values target the running Next.js app (app/constants.ts) · <strong>spike</strong> = values stay within this artifact only, requires an artifact id</div>
+          <input id="export-artifact-id" placeholder="artifact-id (e.g. u6-star-field)">
+          <!-- Help text: prompt — shown/hidden with the textarea -->
+          <div class="export-help" id="export-prompt-help" style="display:none"><strong>prompt</strong> is included verbatim in the export. Describe what you observed, what to adjust next session, or the reason this export was triggered. The handler reads this when deciding how to proceed.</div>
+          <textarea id="export-prompt" placeholder="Describe what you observed…"></textarea>
+          <div id="export-actions">
+            <button id="btn-export">export JSON</button>
+            <span id="export-confirm">copied ✓</span>
+          </div>
+          <!-- Help text: export action -->
+          <div class="export-help">Copies a JSON payload to clipboard. Paste it into a Claude Code session — the tuning-export-handler skill reads <strong>status</strong> and routes to the correct action automatically.</div>
         </div>
       </div>
 
@@ -233,6 +310,17 @@ Artifacts are static snapshots. When confirmed feel values change, prior artifac
 - **Refresh** — full DOM rebuild and state reset, preserving current tuning values. Does not reset feel values.
 - **Reset all defaults** — resets all feel values across all scopes. No DOM rebuild.
 - **Scope defaults** — resets feel values for that scope only. No DOM rebuild, no effect on other scopes.
+
+**Exit conditions (inside scope rows):**
+- **✓ / ✗ buttons** — toggle pass/fail for each condition. Clicking the active state again returns it to `null`. Badge updates live.
+- **Note textarea** — shown only when a condition is failed. Captured in the export's `exit_conditions.conditions[].note`.
+- **clear** — resets all conditions for that scope to `null`.
+
+**Export section (bottom of footer):**
+- **Status select** — `auto` derives status from exit condition and value state; manual override available. Auto label updates live as you evaluate. Inline help text below the row lists all values: `values-ready` = apply changed feel values · `prompt-only` = no value changes, context only · `exit-conditions-met` = all conditions passed, spike ready to close · `in-progress` = snapshot only.
+- **Context select** — `app` or `spike`. `app` = feel values target the running Next.js app (`app/constants.ts`). `spike` = values stay within this artifact only; selecting `spike` reveals the artifact-id input (populates `meta.artifact_id`). Inline help text below the row explains both options.
+- **▸ prompt** — toggle to show/hide the free-text prompt textarea for developer notes. Opening the textarea also reveals a help text (`export-prompt-help`) explaining that prompt content is included verbatim in the export and read by the handler.
+- **export JSON** — builds a `tuning-export/v1` payload, copies it to clipboard, and flashes "copied ✓". Falls back to opening a data URI if clipboard access is unavailable. Inline help text below the button explains: paste the payload into a Claude Code session to invoke the `tuning-export-handler` skill, which reads `status` and routes automatically.
 
 **Fixture controls:**
 - **Array size** — continuous slider, 3–15. Triggers state reset: velocity cleared, snap to anchor, chrome thumb at anchor's proportional position. DOM rebuilt to new length.

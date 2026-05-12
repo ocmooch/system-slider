@@ -1,5 +1,5 @@
 // U4 — Input & Confirmation Flow
-// Depends on globals: ALL_ENTRIES (fixture.js), initTuningToggle (tuning-panel.js)
+// Depends on globals: ALL_ENTRIES (fixture.js), TuningPanel (tuning-panel/panel.js)
 // Call 2 never fires — building state is the terminal state in this spike.
 
 // ── Mock responses (fixture B strategy) ──────────────────────────────────
@@ -15,7 +15,6 @@ const FIXTURE_INPUTS = {
 };
 
 // ── State ─────────────────────────────────────────────────────────────────
-// flowState: 'input' | 'validating' | 'corrected' | 'ambiguous' | 'building'
 let S = {
   flowState:          'input',
   mockCase:           'clean',
@@ -30,7 +29,7 @@ let validateTimer = null;
 // ── Render ────────────────────────────────────────────────────────────────
 function showScreen(id) {
   ['screen-input', 'screen-validating', 'screen-corrected', 'screen-ambiguous', 'screen-building']
-    .forEach(sid => {
+    .forEach(function (sid) {
       document.getElementById(sid).style.display = sid === id ? 'flex' : 'none';
     });
 }
@@ -56,11 +55,11 @@ function render() {
     showScreen('screen-ambiguous');
     const list = document.getElementById('suggestion-list');
     list.innerHTML = '';
-    r.suggestions.forEach(s => {
+    r.suggestions.forEach(function (s) {
       const btn = document.createElement('button');
       btn.className = 'btn btn-ghost suggestion-btn';
       btn.textContent = s;
-      btn.addEventListener('click', () => selectSuggestion(s));
+      btn.addEventListener('click', function () { selectSuggestion(s); });
       list.appendChild(btn);
     });
 
@@ -69,8 +68,8 @@ function render() {
   }
 
   document.getElementById('debug').textContent =
-    `state: ${S.flowState}  ·  case: ${S.mockCase}  ·  input: "${S.inputValue}"` +
-    (S.selectedSuggestion ? `  ·  selected: "${S.selectedSuggestion}"` : '') +
+    'state: ' + S.flowState + '  ·  case: ' + S.mockCase + '  ·  input: "' + S.inputValue + '"' +
+    (S.selectedSuggestion ? '  ·  selected: "' + S.selectedSuggestion + '"' : '') +
     (S.inputHint ? '  ·  hint shown' : '');
 }
 
@@ -80,14 +79,13 @@ function beginValidation() {
   S.inputHint = null;
   S.flowState = 'validating';
   render();
-  validateTimer = setTimeout(() => {
+  validateTimer = setTimeout(function () {
     const r = MOCK_RESPONSES[S.mockCase];
     if (!r.valid) {
       S.flowState = 'ambiguous';
     } else if (r.corrected_input) {
       S.flowState = 'corrected';
     } else {
-      // clean — safe to build directly
       S.flowState = 'building';
     }
     S.selectedSuggestion = null;
@@ -127,42 +125,64 @@ function reset() {
 }
 
 // ── Input field ───────────────────────────────────────────────────────────
-document.getElementById('input-text').addEventListener('input', function() {
+document.getElementById('input-text').addEventListener('input', function () {
   S.inputValue = this.value;
   if (S.inputHint) {
     S.inputHint = null;
     document.getElementById('input-hint').style.display = 'none';
   }
 });
-document.getElementById('input-text').addEventListener('keydown', e => {
+document.getElementById('input-text').addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && S.inputValue.trim()) beginValidation();
 });
 
 // ── CTA handlers ──────────────────────────────────────────────────────────
-document.getElementById('btn-explore').addEventListener('click', () => {
+document.getElementById('btn-explore').addEventListener('click', function () {
   if (S.inputValue.trim()) beginValidation();
 });
 document.getElementById('btn-confirm-correction').addEventListener('click', confirmCorrection);
 document.getElementById('btn-reject-correction').addEventListener('click', rejectCorrection);
 document.getElementById('btn-back-2').addEventListener('click', reset);
 
-// ── Fixture controls ──────────────────────────────────────────────────────
-document.querySelectorAll('.eval-tab-btn[data-case]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.eval-tab-btn[data-case]').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    S.mockCase = btn.dataset.case;
-    reset();
+// ── Init ──────────────────────────────────────────────────────────────────
+render();
+
+// ── Tuning panel fixture injection ────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  var bar    = document.getElementById('tuning-bar');
+  var layout = document.getElementById('layout');
+  if (bar && layout) layout.appendChild(bar);
+
+  var footer = document.getElementById('tuning-footer');
+  if (footer) footer.insertAdjacentHTML('beforebegin',
+    '<div class="fixture-section">' +
+      '<div class="fixture-title">fixture</div>' +
+      '<div class="fixture-row">' +
+        '<div class="eval-tab-row">' +
+          '<button class="eval-tab-btn active" data-case="clean">clean</button>' +
+          '<button class="eval-tab-btn" data-case="corrected">corrected</button>' +
+          '<button class="eval-tab-btn" data-case="ambiguous">ambiguous</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fixture-row" style="margin-top:4px">' +
+        '<span class="fixture-label">validation delay</span>' +
+        '<input class="fixture-slider" type="range" id="sl-delay" min="200" max="2000" step="50" value="800">' +
+        '<span class="fixture-value" id="tv-delay">800ms</span>' +
+      '</div>' +
+    '</div>'
+  );
+
+  document.querySelectorAll('.eval-tab-btn[data-case]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.eval-tab-btn[data-case]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      S.mockCase = btn.dataset.case;
+      reset();
+    });
+  });
+
+  document.getElementById('sl-delay').addEventListener('input', function () {
+    S.validationDelay = parseInt(this.value);
+    document.getElementById('tv-delay').textContent = S.validationDelay + 'ms';
   });
 });
-
-document.getElementById('sl-delay').addEventListener('input', function() {
-  S.validationDelay = parseInt(this.value);
-  document.getElementById('tv-delay').textContent = S.validationDelay + 'ms';
-});
-
-document.getElementById('btn-refresh').addEventListener('click', reset);
-
-// ── Init ──────────────────────────────────────────────────────────────────
-initTuningToggle();
-render();

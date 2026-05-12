@@ -1,5 +1,5 @@
 // U5 — Menu & Anchor Thumbnail
-// Depends on globals: ALL_ENTRIES (fixture.js), initTuningToggle/initScopeCollapse (tuning-panel.js)
+// Depends on globals: ALL_ENTRIES (fixture.js), TuningPanel (tuning-panel/panel.js)
 
 // ── Feel value defaults ───────────────────────────────────────────────────
 const DEFAULTS = {
@@ -12,11 +12,27 @@ const DEFAULTS = {
   dragFriction:        0.94,
   velocityCap:         60,
 };
-const SCOPE_DEFAULTS = {
-  u5: { menuOpenDuration: 200, menuBackdropOpacity: 0.75, drawerSlideDuration: 150 },
-  u1: { snapLerp: 0.07, scaleFalloff: 0.48, opacityFalloff: 0.60, dragFriction: 0.94, velocityCap: 60 },
-};
 let feel = { ...DEFAULTS };
+
+// ── Scope registrations ───────────────────────────────────────────────────
+TuningPanel.register({
+  id: 'u5', label: 'u5 · anchor menu', current: true,
+  controls: [
+    { type: 'slider', id: 't-menuOpenDuration',    label: 'menuOpenDuration',    min: 50,   max: 600,  step: 10,   decimals: 0, default: 200,  onChange: function (v) { feel.menuOpenDuration    = v; applyMenuTransitions(); } },
+    { type: 'slider', id: 't-menuBackdropOpacity', label: 'menuBackdropOpacity', min: 0.10, max: 1.00, step: 0.05, decimals: 2, default: 0.75, onChange: function (v) { feel.menuBackdropOpacity  = v; applyBackdropOpacity(); } },
+    { type: 'slider', id: 't-drawerSlideDuration', label: 'drawerSlideDuration', min: 50,   max: 500,  step: 10,   decimals: 0, default: 150,  onChange: function (v) { feel.drawerSlideDuration  = v; applyDrawerTransition(); } },
+  ],
+});
+TuningPanel.register({
+  id: 'u1', label: 'u1 · scroll engine', current: false,
+  controls: [
+    { type: 'slider', id: 't-snapLerp',       label: 'snapLerp',       min: 0.01, max: 0.30, step: 0.01, decimals: 2, default: 0.07, onChange: function (v) { feel.snapLerp       = v; } },
+    { type: 'slider', id: 't-scaleFalloff',   label: 'scaleFalloff',   min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.48, onChange: function (v) { feel.scaleFalloff   = v; } },
+    { type: 'slider', id: 't-opacityFalloff', label: 'opacityFalloff', min: 0.10, max: 0.90, step: 0.01, decimals: 2, default: 0.60, onChange: function (v) { feel.opacityFalloff = v; } },
+    { type: 'slider', id: 't-dragFriction',   label: 'dragFriction',   min: 0.70, max: 0.99, step: 0.01, decimals: 2, default: 0.94, onChange: function (v) { feel.dragFriction   = v; } },
+    { type: 'slider', id: 't-velocityCap',    label: 'velocityCap',    min: 10,   max: 150,  step: 1,    decimals: 0, default: 60,   onChange: function (v) { feel.velocityCap    = v; } },
+  ],
+});
 
 // ── Layout constants ──────────────────────────────────────────────────────
 const CARD_W         = 220;
@@ -27,20 +43,20 @@ const MAX_HISTORY    = 5;
 
 // ── Hardcoded card data ───────────────────────────────────────────────────
 const CARDS = [
-  { label: 'Dust Mote',  emoji: '🌫️' },
-  { label: 'Snowflake',  emoji: '❄️' },
-  { label: 'Bicycle',   emoji: '🚲' },
-  { label: 'Bison',     emoji: '🦬' },
-  { label: 'Blue Whale', emoji: '🐳' },
+  { label: 'Dust Mote',   emoji: '🌫️' },
+  { label: 'Snowflake',   emoji: '❄️' },
+  { label: 'Bicycle',     emoji: '🚲' },
+  { label: 'Bison',       emoji: '🦬' },
+  { label: 'Blue Whale',  emoji: '🐳' },
 ];
 
 // ── Framing history pool ──────────────────────────────────────────────────
 const HISTORY_POOL = [
-  { framing: 'by physical size',        date: 'Yesterday'  },
-  { framing: 'by energy consumption',   date: '2 days ago' },
+  { framing: 'by physical size',         date: 'Yesterday'  },
+  { framing: 'by energy consumption',    date: '2 days ago' },
   { framing: 'by mechanical complexity', date: '3 days ago' },
-  { framing: 'by cultural impact',      date: '4 days ago' },
-  { framing: 'by speed',                date: '5 days ago' },
+  { framing: 'by cultural impact',       date: '4 days ago' },
+  { framing: 'by speed',                 date: '5 days ago' },
 ];
 
 // ── State ─────────────────────────────────────────────────────────────────
@@ -62,18 +78,18 @@ let raf;
 function buildTrackDOM() {
   const track = document.getElementById('track');
   track.innerHTML = '';
-  CARDS.forEach((card, i) => {
+  CARDS.forEach(function (card, i) {
     const el = document.createElement('div');
     el.className = 'entry';
     el.id = 'ec' + i;
     el.innerHTML =
-      `<div class="entry-image-wrap">` +
-        `<div class="entry-emoji">${card.emoji}</div>` +
-      `</div>` +
-      `<div class="entry-info">` +
-        `<div class="entry-label">${card.label}</div>` +
-        `<div class="entry-pos">${i === S.anchorIndex ? 'anchor' : 'pos ' + i}</div>` +
-      `</div>`;
+      '<div class="entry-image-wrap">' +
+        '<div class="entry-emoji">' + card.emoji + '</div>' +
+      '</div>' +
+      '<div class="entry-info">' +
+        '<div class="entry-label">' + card.label + '</div>' +
+        '<div class="entry-pos">' + (i === S.anchorIndex ? 'anchor' : 'pos ' + i) + '</div>' +
+      '</div>';
     track.appendChild(el);
   });
 }
@@ -81,13 +97,12 @@ function buildTrackDOM() {
 function buildHistoryDOM() {
   const list = document.getElementById('history-list');
   list.innerHTML = '';
-  const entries = HISTORY_POOL.slice(0, S.historyCount);
-  entries.forEach(h => {
+  HISTORY_POOL.slice(0, S.historyCount).forEach(function (h) {
     const row = document.createElement('div');
     row.className = 'history-row';
     row.innerHTML =
-      `<div class="history-framing">${h.framing}</div>` +
-      `<div class="history-date">${h.date}</div>`;
+      '<div class="history-framing">' + h.framing + '</div>' +
+      '<div class="history-date">' + h.date + '</div>';
     list.appendChild(row);
   });
 }
@@ -126,23 +141,25 @@ function loop() {
 function render() {
   const vw = document.getElementById('stage').offsetWidth;
   const offset = vw / 2 - CARD_W / 2 - S.pos * CARD_STRIDE;
-  document.getElementById('track').style.transform = `translateX(${offset.toFixed(2)}px)`;
+  document.getElementById('track').style.transform = 'translateX(' + offset.toFixed(2) + 'px)';
 
-  CARDS.forEach((_, i) => {
+  CARDS.forEach(function (_, i) {
     const el = document.getElementById('ec' + i);
     if (!el) return;
-    const dist = Math.abs(S.pos - i);
+    const dist    = Math.abs(S.pos - i);
     const scale   = Math.max(0.28, 1 - feel.scaleFalloff   * dist);
     const opacity = Math.max(0.10, 1 - feel.opacityFalloff * dist);
-    el.style.transform = `scale(${scale.toFixed(4)})`;
+    el.style.transform = 'scale(' + scale.toFixed(4) + ')';
     el.style.opacity   = opacity.toFixed(4);
     const isActive = i === S.targetIndex;
-    if (isActive  && !el.classList.contains('active')) el.classList.add('active');
+    if ( isActive && !el.classList.contains('active')) el.classList.add('active');
     if (!isActive &&  el.classList.contains('active')) el.classList.remove('active');
   });
 
   document.getElementById('debug').textContent =
-    `pos: ${S.pos.toFixed(3)}  ·  index: ${S.targetIndex}  ·  mode: ${S.mode}  ·  anchor: ${S.anchorIndex}  ·  facts: ${S.factsVisible}  ·  menu: ${S.menuOpen ? S.menuView : 'closed'}`;
+    'pos: ' + S.pos.toFixed(3) + '  ·  index: ' + S.targetIndex + '  ·  mode: ' + S.mode +
+    '  ·  anchor: ' + S.anchorIndex + '  ·  facts: ' + S.factsVisible +
+    '  ·  menu: ' + (S.menuOpen ? S.menuView : 'closed');
 }
 
 // ── Stage pointer handling ────────────────────────────────────────────────
@@ -185,7 +202,7 @@ function onPointerUp(x) {
   stageEl.classList.remove('dragging');
 
   if (!S.dragCommitted) {
-    const entry = S.pointerTarget?.closest('.entry');
+    const entry = S.pointerTarget && S.pointerTarget.closest('.entry');
     if (entry) {
       navigateToCard(parseInt(entry.id.replace('ec', '')));
     } else {
@@ -206,21 +223,21 @@ function onPointerUp(x) {
   }
 }
 
-stageEl.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY, e.target));
-window.addEventListener('mousemove',  e => onPointerMove(e.clientX));
-window.addEventListener('mouseup',    e => onPointerUp(e.clientX));
+stageEl.addEventListener('mousedown', function (e) { onPointerDown(e.clientX, e.clientY, e.target); });
+window.addEventListener('mousemove',  function (e) { onPointerMove(e.clientX); });
+window.addEventListener('mouseup',    function (e) { onPointerUp(e.clientX); });
 
-stageEl.addEventListener('touchstart', e => {
+stageEl.addEventListener('touchstart', function (e) {
   onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
 }, { passive: true });
-window.addEventListener('touchmove', e => {
+window.addEventListener('touchmove', function (e) {
   if (S.dragCommitted) onPointerMove(e.touches[0].clientX);
 }, { passive: true });
-window.addEventListener('touchend', e => {
+window.addEventListener('touchend', function (e) {
   onPointerUp(e.changedTouches[0].clientX);
 });
 
-stageEl.addEventListener('wheel', e => {
+stageEl.addEventListener('wheel', function (e) {
   e.preventDefault();
   const dir = Math.sign(e.deltaX || e.deltaY);
   navigateToCard(S.targetIndex + dir);
@@ -256,16 +273,16 @@ function resetMenuView() {
 // ── Menu transition appliers (JS-owned; not in CSS) ───────────────────────
 function applyMenuTransitions() {
   const dur = feel.menuOpenDuration + 'ms';
-  document.getElementById('menu-overlay').style.transition = `opacity ${dur} ease, transform ${dur} ease`;
-  document.getElementById('menu-backdrop').style.transition = `opacity ${dur} ease`;
+  document.getElementById('menu-overlay').style.transition  = 'opacity ' + dur + ' ease, transform ' + dur + ' ease';
+  document.getElementById('menu-backdrop').style.transition = 'opacity ' + dur + ' ease';
 }
 
 function applyDrawerTransition() {
-  document.getElementById('menu-track').style.transition = `transform ${feel.drawerSlideDuration}ms ease`;
+  document.getElementById('menu-track').style.transition = 'transform ' + feel.drawerSlideDuration + 'ms ease';
 }
 
 function applyBackdropOpacity() {
-  document.getElementById('menu-backdrop').style.background = `rgba(0,0,0,${feel.menuBackdropOpacity})`;
+  document.getElementById('menu-backdrop').style.background = 'rgba(0,0,0,' + feel.menuBackdropOpacity + ')';
 }
 
 // ── Facts label ───────────────────────────────────────────────────────────
@@ -294,34 +311,34 @@ function updateHistoryAffordance() {
 function flashPill(id, duration) {
   const el = document.getElementById(id);
   el.classList.remove('hidden');
-  setTimeout(() => el.classList.add('hidden'), duration);
+  setTimeout(function () { el.classList.add('hidden'); }, duration);
 }
 
 // ── Action handlers ───────────────────────────────────────────────────────
-document.getElementById('action-reprompt').addEventListener('click', () => {
+document.getElementById('action-reprompt').addEventListener('click', function () {
   closeMenu();
   flashPill('reprompt-pill', 1600);
 });
 
-document.getElementById('action-reframe').addEventListener('click', () => {
+document.getElementById('action-reframe').addEventListener('click', function () {
   S.menuView = 'reframe';
   document.getElementById('action-list').style.display = 'none';
   document.getElementById('reframe-form').style.display = '';
   document.getElementById('menu-title').textContent = 're-frame';
 });
 
-document.getElementById('action-anchor').addEventListener('click', () => {
+document.getElementById('action-anchor').addEventListener('click', function () {
   closeMenu();
   navigateToCard(S.anchorIndex);
 });
 
-document.getElementById('action-facts').addEventListener('click', () => {
+document.getElementById('action-facts').addEventListener('click', function () {
   S.factsVisible = !S.factsVisible;
   updateFactsLabel();
   closeMenu();
 });
 
-document.getElementById('action-reset').addEventListener('click', () => {
+document.getElementById('action-reset').addEventListener('click', function () {
   S.factsVisible = false;
   navigateToCard(S.anchorIndex);
   closeMenu();
@@ -329,33 +346,30 @@ document.getElementById('action-reset').addEventListener('click', () => {
   updateFactsLabel();
 });
 
-document.getElementById('action-history').addEventListener('click', () => {
+document.getElementById('action-history').addEventListener('click', function () {
   S.menuView = 'history';
   buildHistoryDOM();
   document.getElementById('menu-track').classList.add('history-open');
 });
 
-document.getElementById('history-back').addEventListener('click', () => {
+document.getElementById('history-back').addEventListener('click', function () {
   S.menuView = 'actions';
   document.getElementById('menu-track').classList.remove('history-open');
 });
 
 // ── Reframe form ──────────────────────────────────────────────────────────
-document.getElementById('reframe-input').addEventListener('input', function() {
+document.getElementById('reframe-input').addEventListener('input', function () {
   document.getElementById('reframe-submit').disabled = this.value.trim() === '';
 });
 
-document.getElementById('reframe-submit').addEventListener('click', () => {
+document.getElementById('reframe-submit').addEventListener('click', function () {
   const fields = document.querySelector('.reframe-fields');
   fields.style.display = 'none';
-  const building = document.getElementById('reframe-building');
-  building.style.display = 'flex';
-  setTimeout(() => {
-    closeMenu();
-  }, 1600);
+  document.getElementById('reframe-building').style.display = 'flex';
+  setTimeout(function () { closeMenu(); }, 1600);
 });
 
-document.getElementById('reframe-cancel').addEventListener('click', () => {
+document.getElementById('reframe-cancel').addEventListener('click', function () {
   S.menuView = 'actions';
   document.getElementById('reframe-form').style.display = 'none';
   document.getElementById('action-list').style.display = '';
@@ -363,87 +377,19 @@ document.getElementById('reframe-cancel').addEventListener('click', () => {
 });
 
 // ── Anchor thumb ──────────────────────────────────────────────────────────
-document.getElementById('anchor-thumb').addEventListener('click', () => {
-  if (S.menuOpen) {
-    closeMenu();
-  } else {
-    openMenu();
-  }
+document.getElementById('anchor-thumb').addEventListener('click', function () {
+  if (S.menuOpen) { closeMenu(); } else { openMenu(); }
 });
 
 document.getElementById('menu-backdrop').addEventListener('click', closeMenu);
 document.getElementById('menu-close').addEventListener('click', closeMenu);
 
-// ── Tuning panel wiring ───────────────────────────────────────────────────
-const SLIDERS = [
-  { id:'sl-menuOpenDuration',    key:'menuOpenDuration',    tv:'tv-menuOpenDuration',    fmt: v => v + 'ms' },
-  { id:'sl-menuBackdropOpacity', key:'menuBackdropOpacity', tv:'tv-menuBackdropOpacity', fmt: v => v.toFixed(2) },
-  { id:'sl-drawerSlideDuration', key:'drawerSlideDuration', tv:'tv-drawerSlideDuration', fmt: v => v + 'ms' },
-  { id:'sl-snapLerp',            key:'snapLerp',            tv:'tv-snapLerp',            fmt: v => v.toFixed(2) },
-  { id:'sl-scaleFalloff',        key:'scaleFalloff',        tv:'tv-scaleFalloff',        fmt: v => v.toFixed(2) },
-  { id:'sl-opacityFalloff',      key:'opacityFalloff',      tv:'tv-opacityFalloff',      fmt: v => v.toFixed(2) },
-  { id:'sl-dragFriction',        key:'dragFriction',        tv:'tv-dragFriction',        fmt: v => v.toFixed(2) },
-  { id:'sl-velocityCap',         key:'velocityCap',         tv:'tv-velocityCap',         fmt: v => String(v) },
-];
-
-function syncSliderUI(key, val) {
-  const cfg = SLIDERS.find(s => s.key === key);
-  if (!cfg) return;
-  const sl = document.getElementById(cfg.id);
-  const tv = document.getElementById(cfg.tv);
-  if (!sl || !tv) return;
-  sl.value = val;
-  tv.textContent = cfg.fmt(val);
-  tv.classList.toggle('changed', Math.abs(val - DEFAULTS[key]) > 0.0001);
-}
-
-SLIDERS.forEach(cfg => {
-  const sl = document.getElementById(cfg.id);
-  const tv = document.getElementById(cfg.tv);
-  if (!sl || !tv) return;
-  sl.addEventListener('input', () => {
-    const v = parseFloat(sl.value);
-    feel[cfg.key] = v;
-    tv.textContent = cfg.fmt(v);
-    tv.classList.toggle('changed', Math.abs(v - DEFAULTS[cfg.key]) > 0.0001);
-    if (cfg.key === 'menuOpenDuration')    applyMenuTransitions();
-    if (cfg.key === 'menuBackdropOpacity') applyBackdropOpacity();
-    if (cfg.key === 'drawerSlideDuration') applyDrawerTransition();
-  });
-});
-
-document.querySelectorAll('.scope-reset-btn').forEach(btn => {
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    const defs = SCOPE_DEFAULTS[btn.dataset.reset];
-    if (!defs) return;
-    Object.entries(defs).forEach(([k, v]) => { feel[k] = v; syncSliderUI(k, v); });
-    applyMenuTransitions();
-    applyBackdropOpacity();
-    applyDrawerTransition();
-  });
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  feel = { ...DEFAULTS };
-  Object.entries(feel).forEach(([k, v]) => syncSliderUI(k, v));
-  applyMenuTransitions();
-  applyBackdropOpacity();
-  applyDrawerTransition();
-});
-
-document.getElementById('btn-refresh').addEventListener('click', () => {
-  resetState();
-  buildTrackDOM();
-  updateHistoryUI();
-  updateAnchorUI();
-  updateHistoryAffordance();
-});
-
-// ── Fixture controls ──────────────────────────────────────────────────────
+// ── Fixture updaters ──────────────────────────────────────────────────────
 function updateHistoryUI() {
+  const valEl = document.getElementById('history-val');
+  if (!valEl) return;
   const n = S.historyCount;
-  document.getElementById('history-val').textContent = n;
+  valEl.textContent = n;
   document.getElementById('fv-history').textContent = n + ' / ' + MAX_HISTORY;
   const pct = MAX_HISTORY > 0 ? n / MAX_HISTORY : 0;
   document.getElementById('history-fill').style.width = (pct * 100) + '%';
@@ -453,9 +399,11 @@ function updateHistoryUI() {
 }
 
 function updateAnchorUI() {
+  const valEl = document.getElementById('anchor-val');
+  if (!valEl) return;
   const n   = CARDS.length - 1;
   const idx = S.anchorIndex;
-  document.getElementById('anchor-val').textContent = idx;
+  valEl.textContent = idx;
   document.getElementById('fv-anchor').textContent  = idx + ' / ' + n;
   const pct = n > 0 ? idx / n : 0;
   document.getElementById('anchor-fill').style.width = (pct * 100) + '%';
@@ -463,28 +411,6 @@ function updateAnchorUI() {
   document.getElementById('anchor-dec').disabled = idx === 0;
   document.getElementById('anchor-inc').disabled = idx === n;
 }
-
-document.getElementById('history-dec').addEventListener('click', () => {
-  if (S.historyCount > 0) {
-    S.historyCount--;
-    updateHistoryUI();
-    updateHistoryAffordance();
-  }
-});
-document.getElementById('history-inc').addEventListener('click', () => {
-  if (S.historyCount < MAX_HISTORY) {
-    S.historyCount++;
-    updateHistoryUI();
-    updateHistoryAffordance();
-  }
-});
-
-document.getElementById('anchor-dec').addEventListener('click', () => {
-  if (S.anchorIndex > 0) { S.anchorIndex--; updateAnchorUI(); }
-});
-document.getElementById('anchor-inc').addEventListener('click', () => {
-  if (S.anchorIndex < CARDS.length - 1) { S.anchorIndex++; updateAnchorUI(); }
-});
 
 // ── Reset state ───────────────────────────────────────────────────────────
 function resetState() {
@@ -505,13 +431,65 @@ function resetState() {
 // ── Init ──────────────────────────────────────────────────────────────────
 resetState();
 buildTrackDOM();
-updateHistoryUI();
-updateAnchorUI();
 updateHistoryAffordance();
 applyMenuTransitions();
 applyBackdropOpacity();
 applyDrawerTransition();
-initTuningToggle();
-initScopeCollapse();
 cancelAnimationFrame(raf);
 loop();
+
+// ── Tuning panel fixture injection ────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  var bar    = document.getElementById('tuning-bar');
+  var layout = document.getElementById('layout');
+  if (bar && layout) layout.appendChild(bar);
+
+  var footer = document.getElementById('tuning-footer');
+  if (footer) footer.insertAdjacentHTML('beforebegin',
+    '<div class="fixture-section">' +
+      '<div class="fixture-title">fixture</div>' +
+      '<div class="fixture-row">' +
+        '<span class="fixture-label">history count</span>' +
+        '<div class="stepper-wrap">' +
+          '<button class="step-btn" id="history-dec">−</button>' +
+          '<span class="step-value" id="history-val">4</span>' +
+          '<button class="step-btn" id="history-inc">+</button>' +
+          '<div class="step-track">' +
+            '<div class="step-fill" id="history-fill"></div>' +
+            '<div class="step-pip" id="history-pip"></div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="fixture-value" id="fv-history">4 / 5</span>' +
+      '</div>' +
+      '<div class="fixture-row" style="margin-top:4px">' +
+        '<span class="fixture-label">anchor position</span>' +
+        '<div class="stepper-wrap">' +
+          '<button class="step-btn" id="anchor-dec">−</button>' +
+          '<span class="step-value" id="anchor-val">2</span>' +
+          '<button class="step-btn" id="anchor-inc">+</button>' +
+          '<div class="step-track">' +
+            '<div class="step-fill" id="anchor-fill"></div>' +
+            '<div class="step-pip" id="anchor-pip"></div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="fixture-value" id="fv-anchor">2 / 4</span>' +
+      '</div>' +
+    '</div>'
+  );
+
+  updateHistoryUI();
+  updateAnchorUI();
+
+  document.getElementById('history-dec').addEventListener('click', function () {
+    if (S.historyCount > 0) { S.historyCount--; updateHistoryUI(); updateHistoryAffordance(); }
+  });
+  document.getElementById('history-inc').addEventListener('click', function () {
+    if (S.historyCount < MAX_HISTORY) { S.historyCount++; updateHistoryUI(); updateHistoryAffordance(); }
+  });
+  document.getElementById('anchor-dec').addEventListener('click', function () {
+    if (S.anchorIndex > 0) { S.anchorIndex--; updateAnchorUI(); }
+  });
+  document.getElementById('anchor-inc').addEventListener('click', function () {
+    if (S.anchorIndex < CARDS.length - 1) { S.anchorIndex++; updateAnchorUI(); }
+  });
+});
