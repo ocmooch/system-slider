@@ -32,6 +32,7 @@ export type UIState = {
   factsVisible: boolean
   menuOpen: boolean
   menuView: 'actions' | 'reframe' | 'history' | 'sort'
+  transition: 'idle' | 'sorting' | 'fading-out' | 'skeleton' | 'fading-in'
 }
 
 export interface AppState {
@@ -56,4 +57,5 @@ export type Action =
   | { type: 'ADD_FRAMING'; framing: string }
   | { type: 'APPLY_SORT'; sortOption: SortOption }
   | { type: 'CLEAR_SORT' }
+  | { type: 'SET_TRANSITION'; phase: UIState['transition'] }
   | { type: 'RESET' }

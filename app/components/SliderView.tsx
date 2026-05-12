@@ -1,15 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAppState, useAppDispatch } from '@/app/state/AppStateProvider'
 import { useSliderScroll } from '@/app/hooks/useSliderScroll'
 import { useImageLoader } from '@/app/hooks/useImageLoader'
 import { useFactsQueue } from '@/app/hooks/useFactsQueue'
+import { useFlipAnimation } from '@/app/hooks/useFlipAnimation'
 import EntryCard from './EntryCard'
+import SkeletonCard from './SkeletonCard'
 import SliderChrome from './SliderChrome'
 import AnchorMenu from './AnchorMenu'
 import StarField from './StarField'
-import { ENTRY_WIDTH, ENTRY_STRIDE } from '@/app/constants'
+import { ENTRY_WIDTH, ENTRY_STRIDE, SKELETON_MIN_DURATION, CROSSFADE_OUT_DURATION, CROSSFADE_IN_DURATION } from '@/app/constants'
 import { useTuning } from '@/app/hooks/useTuning'
 
 const HALF_ENTRY = ENTRY_WIDTH / 2   // 130
@@ -19,6 +21,7 @@ export default function SliderView() {
   const { entries, spectrum, ui } = useAppState()
   const dispatch = useAppDispatch()
   const tuning = useTuning()
+  const { transition } = ui
 
   const [portrait, setPortrait] = useState(false)
   useEffect(() => {
@@ -40,6 +43,7 @@ export default function SliderView() {
     onTrackPointerDown,
     snapTo,
     scrollOffsetRef,
+    refreshProximity,
   } = useSliderScroll({
     entryCount: entries.length,
     initialIndex: ui.activeIndex,
@@ -47,6 +51,67 @@ export default function SliderView() {
     onSnap: (index) => dispatch({ type: 'SET_ACTIVE_INDEX', index }),
     onActiveTap: () => dispatch({ type: 'SET_FACTS_VISIBLE', visible: !ui.factsVisible }),
   })
+
+  // renderSkeleton: true while skeleton cards should be in DOM
+  const [renderSkeleton, setRenderSkeleton] = useState(transition === 'skeleton')
+  const prevTransitionRef = useRef(transition)
+
+  // Track skeleton rendering lifecycle + sort-settle proximity refresh
+  useEffect(() => {
+    const prev = prevTransitionRef.current
+    prevTransitionRef.current = transition
+
+    if (transition === 'skeleton') {
+      setRenderSkeleton(true)
+    } else if (prev === 'skeleton') {
+      if (transition === 'fading-out') {
+        // Keep skeleton in DOM until fade-out completes, then swap to real entries
+        const t = setTimeout(() => setRenderSkeleton(false), CROSSFADE_OUT_DURATION + 16)
+        return () => clearTimeout(t)
+      } else {
+        // Abrupt exit from skeleton (error path): swap immediately
+        setRenderSkeleton(false)
+      }
+    } else if (prev === 'sorting' && transition === 'idle') {
+      // FLIP settled: RAF was idle during animation, proximity values are stale — refresh once
+      refreshProximity()
+    }
+  }, [transition, refreshProximity])
+
+  useFlipAnimation({ trackRef, entries, transition, dispatch })
+
+  // Initial-load: SliderView mounts into 'skeleton'; hold for min duration, then sequence to idle
+  useEffect(() => {
+    if (transition !== 'skeleton') return
+    let active = true
+    let t1: ReturnType<typeof setTimeout>,
+        t2: ReturnType<typeof setTimeout>,
+        t3: ReturnType<typeof setTimeout>,
+        raf = 0
+
+    t1 = setTimeout(() => {
+      if (!active) return
+      dispatch({ type: 'SET_TRANSITION', phase: 'fading-out' })
+      // DOM swap is handled by prevTransition watcher; RAF defers fading-in past swap
+      t2 = setTimeout(() => {
+        if (!active) return
+        raf = requestAnimationFrame(() => {
+          if (!active) return
+          dispatch({ type: 'SET_TRANSITION', phase: 'fading-in' })
+          t3 = setTimeout(() => {
+            if (active) dispatch({ type: 'SET_TRANSITION', phase: 'idle' })
+          }, CROSSFADE_IN_DURATION + 16)
+        })
+      }, CROSSFADE_OUT_DURATION + 16)
+    }, SKELETON_MIN_DURATION)
+
+    return () => {
+      active = false
+      clearTimeout(t1); clearTimeout(t2); clearTimeout(t3)
+      cancelAnimationFrame(raf)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useImageLoader({ snappedIndex, entries, system: spectrum.system, dispatch })
   useFactsQueue({
@@ -130,6 +195,7 @@ export default function SliderView() {
         }}>
           <div
             ref={trackRef}
+            data-transition={transition}
             style={{
               display: 'flex',
               gap: ENTRY_GAP,
@@ -137,15 +203,17 @@ export default function SliderView() {
               // transform written by useSliderScroll each frame: translateX(-pos px)
             }}
           >
-            {entries.map((entry, i) => (
-              <EntryCard
-                key={entry.id}
-                entry={entry}
-                distanceFromCenter={i - snappedIndex}
-                isActive={i === snappedIndex}
-                factsVisible={ui.factsVisible}
-              />
-            ))}
+            {renderSkeleton
+              ? entries.map((_, i) => <SkeletonCard key={`sk-${i}`} />)
+              : entries.map((entry, i) => (
+                  <EntryCard
+                    key={entry.id}
+                    entry={entry}
+                    isActive={i === snappedIndex}
+                    factsVisible={ui.factsVisible}
+                  />
+                ))
+            }
           </div>
         </div>
       </div>

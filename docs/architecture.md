@@ -154,6 +154,30 @@ Lifecycle rules, promotion procedure, and reversion discipline are governed by t
 
 ---
 
+### Phase 4 Step 18 — Change-State Animations
+
+**Consumes:** `ui.transition: 'idle' | 'sorting' | 'fading-out' | 'skeleton' | 'fading-in'` from S2 reducer; `entries[]` order from `spectrum`; `prefers-reduced-motion` media query.
+
+**Exposes:**
+- `useFlipAnimation({ trackRef, entries, transition, dispatch })` — `useLayoutEffect` pair: Effect 1 (dep: `transition`) snapshots pre-sort rects and arms `readyToPlayRef`; Effect 2 (dep: `entries`) executes FLIP play when entries change and `readyToPlayRef` is armed. Settles on `transitionend('--flip-dx')` for moving cards (`abs(dx) > 0.5`) or `setTimeout(SHUFFLE_DURATION + 200)` backstop.
+- `SkeletonCard` — static placeholder, same outer geometry as `EntryCard`, key prefix `sk-${i}`.
+- CSS-variable composition surfaces — disjoint write ownership per ADR-015:
+  - `--flip-dx` (`@property`-registered `<length>`, FLIP-only write, transitions via `.flip-active` class)
+  - `--proximity-scale` (RAF-only write, `useSliderScroll.writeTransform`, inline custom property)
+  - `--proximity-opacity` (RAF-only write, same)
+  - Track-level CSS `opacity` (orchestrator write via `[data-transition]` attribute selector)
+- `SET_TRANSITION` action — single-field reducer update; must not be batched with `APPLY_SORT`/`SET_SPECTRUM`.
+
+**Write surface rules (load-bearing, violation regresses to prior failure mode):**
+- The RAF (`useSliderScroll`) must not write `el.style.transform` or `el.style.opacity` directly — write `--proximity-scale`/`--proximity-opacity` custom properties only.
+- `useFlipAnimation` must not write `el.style.transform` directly — write `--flip-dx` custom property only.
+- `@property --flip-dx` registration in CSS must not be removed — it is the mechanism that allows `--flip-dx` to transition independently of per-frame RAF writes to `--proximity-scale`.
+- `SET_TRANSITION` must not be dispatched inside the `APPLY_SORT` or `SET_SPECTRUM` reducer cases — orchestration lives in calling components.
+
+**Promoted:** 2026-05-12 (integration Phase B complete; browser-verified: sort FLIP, reframe cross-fade, initial-load skeleton, reduced-motion path).
+
+---
+
 ## Integration Debugging
 
 Governed by the `contract-lifecycle` skill — refer to it for the full tracing, re-entry, pre-port checklist, and recording protocol.

@@ -26,6 +26,7 @@ export const initialUIState: UIState = {
   factsVisible: false,
   menuOpen: false,
   menuView: 'actions',
+  transition: 'idle',
 }
 
 export const initialState: AppState = {
@@ -159,6 +160,9 @@ export function reducer(state: AppState, action: Action): AppState {
         },
       }
     }
+
+    case 'SET_TRANSITION':
+      return { ...state, ui: { ...state.ui, transition: action.phase } }
 
     case 'RESET':
       return initialState

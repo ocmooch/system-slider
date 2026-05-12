@@ -59,10 +59,12 @@ Each entry is a floating presence — a transparent-background image (or styled 
 | `onThumbPointerDown` | `fn` | Starts chrome thumb drag |
 | `onTrackPointerDown` | `fn` | Snaps to clicked track ratio |
 | `snapTo` | `fn(index)` | Programmatic snap |
+| `refreshProximity` | `fn()` | Re-runs per-frame proximity writes once; called post-FLIP settle to unstick stale `--proximity-scale` / `--proximity-opacity` values |
 
 **Key behavior:**
 
 - RAF-based animation loop; writes `transform: translateX()` on the track every frame — no React state during scroll
+- Per-frame: sets `--proximity-scale` and `--proximity-opacity` CSS custom properties on each child element of the track, derived from fractional distance from center using `SCALE_FALLOFF` / `OPACITY_FALLOFF` — see ADR-015
 - Two explicit modes: `momentum` (velocity-driven deceleration) and `lerp` (snap resolution) — see ADR-002
 - All input sources (pointer drag, wheel, chrome drag, programmatic) set velocity or target and return; the loop resolves — see ADR-002
 - Tap detection: `!hasDragged && sameEntry` → toggle facts; `!hasDragged && differentEntry` → snap to tapped entry
@@ -74,7 +76,7 @@ Each entry is a floating presence — a transparent-background image (or styled 
 
 **Feel values (confirmed MDS):** `DRAG_FRICTION`, `WHEEL_FRICTION`, `SNAP_LERP`, `CHROME_LERP`, `VELOCITY_CAP`, `DRAG_THRESHOLD` — see `data.md` § Constants.
 
-**See also:** `app/hooks/useSliderScroll.ts` | `docs/adr/002-animation-loop-modes.md` | `docs/adr/003-scroll-position-ref.md` | `docs/adr/008-chrome-position-source.md` | `docs/adr/009-chrome-drag-coupled.md`
+**See also:** `app/hooks/useSliderScroll.ts` | `docs/adr/002-animation-loop-modes.md` | `docs/adr/003-scroll-position-ref.md` | `docs/adr/008-chrome-position-source.md` | `docs/adr/009-chrome-drag-coupled.md` | `docs/adr/015-css-variable-composition.md`
 
 ---
 
@@ -98,16 +100,15 @@ Renders a fixed bottom chrome bar: a thin track with a draggable thumb. All inte
 **Status:** integrated  
 **Contract:** provisional
 
-**Props:** `entry: AppEntry`, `distanceFromCenter: number`, `isActive: boolean`, `factsVisible: boolean`
+**Props:** `entry: AppEntry`, `isActive: boolean`, `factsVisible: boolean`
 
-- Scale: `1 - distanceFromCenter × SCALE_FALLOFF`
-- Opacity: `1 - distanceFromCenter × OPACITY_FALLOFF`
-- `distanceFromCenter` is a continuous float from the animation loop — not a discrete index
+- Scale and opacity driven by `--proximity-scale` / `--proximity-opacity` CSS custom properties, written per-frame by `useSliderScroll` — not computed from props
+- Carries `className="entry-card"` and `data-id={entry.id}`; both required for FLIP animation targeting — see ADR-015
 - Image states: `idle` → `loading` (shimmer animation) → `loaded` → `error` (styled fallback)
 - When `isActive && factsVisible && entry.facts`: facts panel slides in; image scales to `IMAGE_SCALE_WHEN_FACTS` (CSS transition, `FACTS_TRANSITION_DURATION`)
 - Image area uses `transform: scale()` with `transform-origin: top center`; wrap height animates separately
 
-**See also:** `app/components/EntryCard.tsx`
+**See also:** `app/components/EntryCard.tsx` | `docs/adr/015-css-variable-composition.md`
 
 ---
 
@@ -182,3 +183,23 @@ Vanilla canvas parallax star field. `STAR_COUNT` stars (per-layer array) distrib
 - Canvas sized to `window.innerWidth × window.innerHeight`; stars reinitialize on resize (debounced 150ms)
 
 **See also:** `app/components/StarField.tsx` | `docs/adr/002-animation-loop-modes.md` | `docs/architecture.md` [offset=25, limit=28]
+
+---
+
+### Change-State Animations (SkeletonCard, useFlipAnimation) — Step 18
+
+**Files:** `app/components/SkeletonCard.tsx`, `app/hooks/useFlipAnimation.ts`  
+**Status:** integrated  
+**Contract:** provisional
+
+Two complementary animation layers orchestrated by `SliderView` via `ui.transition`. All motion composes via CSS custom properties on `.entry-card` so the proximity RAF and each animation system occupy disjoint write surfaces — see ADR-015.
+
+**Skeleton crossfade (initial load):**
+
+`transition` phases: `skeleton` → `fading-out` → `fading-in` → `idle`. On spectrum load, `SliderView` enters `skeleton` and renders `SkeletonCard` placeholders (shimmer overlay, same `entry-card` dimensions as `EntryCard`). After `SKELETON_MIN_DURATION` the sequence begins: `fading-out` transitions track-level CSS `opacity`; after `CROSSFADE_OUT_DURATION + 16ms` the DOM swaps to real `EntryCard`s; a RAF tick defers `fading-in` past the swap; after `CROSSFADE_IN_DURATION + 16ms` transitions to `idle`.
+
+**FLIP sort animation:**
+
+`useFlipAnimation` implements First–Last–Invert–Play on the entry track. On `transition === 'sorting'`, snapshots card rects by `data-id`, waits for entries to reorder in the DOM, inverts positions via `--flip-dx` CSS custom property, then plays to natural layout by writing `--flip-dx: 0px` with class `flip-active`. Settles via `transitionend` count or fallback timer; dispatches `SET_TRANSITION → 'idle'`. Respects `prefers-reduced-motion` (instant settle). `SliderView` calls `refreshProximity()` once `transition` returns to `'idle'` after a sort to correct stale proximity values.
+
+**See also:** `app/components/SkeletonCard.tsx` | `app/hooks/useFlipAnimation.ts` | `app/components/SliderView.tsx` | `docs/adr/015-css-variable-composition.md`

@@ -1,3 +1,11 @@
+/* @property registration — load-bearing for CSS-variable composition (ADR-015).
+   Allows --flip-dx to transition independently of RAF writes to --proximity-*. */
+@property --flip-dx {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 :root {
   --bg-deep:        #0a0a0c;
   --bg-card:        #18181b;
@@ -58,6 +66,43 @@ main {
 button:focus-visible {
   outline: 1px solid var(--border-active);
   outline-offset: 2px;
+}
+
+/* ── Change-state animations (Phase 4 Step 18) ── */
+
+.entry-card {
+  transform: translateX(var(--flip-dx, 0px)) scale(var(--proximity-scale, 1));
+  opacity: var(--proximity-opacity, 1);
+}
+
+.entry-card.flip-active {
+  transition: --flip-dx var(--shuffle-duration, 800ms) var(--transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+/* Track-level fade — native opacity multiplies through children (no @property needed) */
+[data-transition="fading-out"] {
+  opacity: 0 !important;
+  transition: opacity var(--crossfade-out-duration, 250ms) var(--transition-easing, cubic-bezier(0.32, 0.72, 0, 1)) !important;
+}
+[data-transition="skeleton"] {
+  opacity: 1;
+  transition: none !important;
+}
+[data-transition="fading-in"] {
+  opacity: 1 !important;
+  transition: opacity var(--crossfade-in-duration, 350ms) var(--transition-easing, cubic-bezier(0.32, 0.72, 0, 1)) !important;
+}
+
+@keyframes skeleton-pulse {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Reduced-motion: collapse all transition durations */
+@media (prefers-reduced-motion: reduce) {
+  .entry-card.flip-active { transition-duration: 80ms; }
+  [data-transition="fading-out"] { transition-duration: 80ms !important; }
+  [data-transition="fading-in"]  { transition-duration: 80ms !important; }
 }
 
 /* ── Dev tuning panel (Phase 7 — active when NEXT_PUBLIC_DEV_TOOLS=true) ── */

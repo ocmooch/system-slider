@@ -31,6 +31,7 @@ export interface SliderScrollResult {
   onTrackPointerDown: (e: React.PointerEvent) => void
   snapTo: (index: number) => void
   scrollOffsetRef: React.MutableRefObject<number>
+  refreshProximity: () => void
 }
 
 export function useSliderScroll({
@@ -82,14 +83,14 @@ export function useSliderScroll({
       const axis = portrait ? 'Y' : 'X'
       trackRef.current.style.transform = `translate${axis}(${-position.current}px)`
 
-      // Write scale/opacity every frame from fractional position (matches spike render loop)
+      // Write proximity custom properties every frame — disjoint from FLIP's --flip-dx surface
       const fractionalIndex = position.current / stride
       const children = trackRef.current.children
       for (let i = 0; i < children.length; i++) {
         const el = children[i] as HTMLElement
         const dist = Math.abs(fractionalIndex - i)
-        el.style.transform = `scale(${Math.max(0.4, 1 - dist * SCALE_FALLOFF).toFixed(4)})`
-        el.style.opacity = Math.max(0.2, 1 - dist * OPACITY_FALLOFF).toFixed(4)
+        el.style.setProperty('--proximity-scale', Math.max(0.4, 1 - dist * SCALE_FALLOFF).toFixed(4))
+        el.style.setProperty('--proximity-opacity', Math.max(0.2, 1 - dist * OPACITY_FALLOFF).toFixed(4))
       }
     }
     if (chromeThumbRef.current && chromeTrackRef.current) {
@@ -327,5 +328,6 @@ export function useSliderScroll({
     onTrackPointerDown,
     snapTo,
     scrollOffsetRef: position,
+    refreshProximity: writeTransform,
   }
 }

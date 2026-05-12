@@ -4,6 +4,8 @@ Running log of non-obvious implementation-level calls that don't rise to ADR thr
 
 Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills/artifact-standards/feel-values.md`.
 
+> **History note:** Entries through 2026-05-12 were appended under the deprecated `directed-delegation` (DD) protocol. The discipline is now governed by the `decision-log` skill — format and routing rules are unchanged, only the session trigger differs (now session-close rather than slice-close). See `docs/methodology.md` "Lineage" section for migration history.
+
 ---
 
 ## S1 — Constants & Schema
@@ -174,3 +176,37 @@ Architectural decisions live in `docs/adr/`. Feel values live in `.claude/skills
 **Clipboard primary, disk write secondary** — Clipboard always works; disk write via `/api/dev/tuning-export` is best-effort and fails silently. Session files land in `docs/tuning-sessions/` for longitudinal reference.
 
 **`values.defaults` in the export, not reconstructed by Claude** — The payload carries the default value for every changed key. Claude reads this field as the authoritative before-state rather than inferring from current codebase constants (which may have drifted).
+
+## Phase 4 Step 18 — Change-State Animations
+
+**Tuning session 2026-05-12 — exit-conditions-met (5/5).** Updated: `SHUFFLE_DURATION` 600→800ms, `SHUFFLE_STAGGER` 25→0ms, `SHUFFLE_Z_RANGE` 5→0, `SKELETON_MIN_DURATION` 400→1500ms. Other 4 values unchanged at default. Inherited U1 `scaleFalloff`/`opacityFalloff` were elevated to 0.90 during the session as a local interaction-test variation; **not** propagated to U1 per `tuning-panel.md` doctrine (worth a follow-up evaluation in U1 if standalone falloff at 0.90 still feels right).
+
+**FLIP stagger disabled (0ms)** — Default `25ms` produced a fussy, sequential cascade; simultaneous shuffle with `SHUFFLE_DURATION=800ms` and a single shared easing reads cleaner against the soft-snap character of U1's `SNAP_LERP=0.07`.
+
+**Z-index variance disabled (0)** — With clean translate only (no rotate / no Y-bounce), layering during shuffle was not visible enough to justify the per-card random z-index write. Flat z plays better.
+
+**Skeleton minimum duration 1500ms** — Much longer than the 400ms default. The loading state needs perceptual presence, not just a transition smoother. Pairs with the fact that real-world fetches commonly exceed 400ms and the floor should not be the bottleneck.
+
+**FLIP `transitionend` listener restricted to moving cards** — The CSS-registered `@property --flip-dx` only fires `transitionend` for cards whose value actually changed. Pre-fix code awaited "the last card's transitionend"; if the last card had `dx === 0` (didn't move post-shuffle), the listener never fired and phase stuck in `'sorting'`. Fix: filter cards by `Math.abs(dx) > 0.5` before attaching the listener; settle when all moving cards resolve.
+
+**Defensive `setTimeout(maxDur + 200)` backstop on FLIP completion** — Per integration plan's `Promise.race([transitionend, setTimeout])` risk mitigation. Not a primary orchestration mechanism — `transitionend` is the truth source — but guarantees phase exit if a transition is interrupted (e.g. tab backgrounding, fixture change mid-shuffle).
+
+**Sort during in-flight scroll: force-snap before snapshot** — FLIP requires stable layout for `getBoundingClientRect()`. Mid-scroll or mid-momentum, rects represent intermediate positions, producing incorrect `dx` values. The sort orchestrator force-snaps scroll state to the nearest integer index before snapshot.
+
+**Reframe handoff via `transitionend` chain, not RAF chain** — Initial implementation used two consecutive RAFs between fade-out and fade-in. With ~32ms total between style commits, the visible fade-out was a flicker. Switched to: skeleton fade-out → `transitionend(opacity)` → swap DOM while invisible → `requestAnimationFrame` → `setPhase('fading-in')` → `transitionend(opacity)` → idle. The single RAF survives only to defer the opacity-1 write past the DOM swap; the perceived crossfade is `transitionend`-gated end-to-end.
+
+**`--track-opacity` (per plan) replaced with native CSS `opacity` on track** — Avoids registering a second `@property` for a value that doesn't need to compose with other vars. Track-level CSS opacity multiplies through children naturally. Only `--flip-dx` is registered via `@property` — the minimum surface required for the compound transform composition.
+
+**Mid-spike scope expansion: scroll engine** — Pre-build excluded scroll input; static-anchor proximity reference was insufficient to evaluate exit condition 4 (proximity remains active during shuffle) because the user couldn't observe proximity falloff under motion. Added minimal U1-flavored scroll engine (wheel + drag + momentum + snap + return-to-anchor) and revised pre-build declaration per spike-protocol's mid-spike change rule.
+
+**Tuning panel auto-open on load** — Fixture controls live inside the tuning panel; collapsed-by-default is correct for production-style panels but works against spike evaluation. Auto-open is local to this spike's `DOMContentLoaded` handler.
+
+**Two-effect pattern in `useFlipAnimation` to decouple snapshot from FLIP play** — A single `useLayoutEffect` with `[entries, transition]` deps fires immediately when `transition` first becomes `'sorting'` (before `APPLY_SORT` runs), snapshots identical first/last rects (dx=0 for all cards), and dispatches `idle` prematurely. Fix: Effect 1 (dep: `[transition]`) snapshots pre-sort rects and sets `readyToPlayRef = true`; Effect 2 (dep: `[entries]`) is gated by `readyToPlayRef` and only executes the FLIP play after entries actually changed. The two effects never both fire in the same render because `APPLY_SORT` is dispatched in a subsequent RAF after `SET_TRANSITION sorting`.
+
+**`refreshProximity()` to fix stale proximity values after FLIP settles** — The scroll RAF stops when `mode === 'idle'`. After FLIP settles, `--proximity-scale`/`--proximity-opacity` inline custom properties on DOM elements retain pre-sort values; cards displaced to new index positions by the sort show wrong scale/opacity until the next wheel or drag input restarts the RAF. Fix: `writeTransform` exposed as `refreshProximity()` from `useSliderScroll`; called from SliderView's transition watcher on `sorting → idle`.
+
+**`will-change` removed from `.entry-card` base CSS** — Added during initial integration, caused measurable animation lag: 15–20 cards simultaneously promoted to GPU compositing layers consumed enough GPU memory to produce jank. The original `EntryCard` had no `will-change`. Removed from the base class; per-frame custom property writes via RAF do not require compositing layer promotion and perform equivalently without it.
+
+**`renderSkeleton` local state for timed DOM swap** — Using `transition === 'skeleton'` directly in the render condition swaps skeleton → real entries the moment state changes. When `transition` advances from `'skeleton'` to `'fading-out'`, real entries would render while the track CSS opacity is still mid-transition (not yet 0), causing a visible flash. `renderSkeleton` is a local boolean that persists through the fade-out via `setTimeout(CROSSFADE_OUT_DURATION + 16)` before flipping false, ensuring the DOM swap only happens while the track is invisible.
+
+**Timer-based reframe orchestration instead of `transitionend` (React integration)** — The spike used `track.addEventListener('transitionend', ...)` as the primary mechanism. Wiring a `transitionend` listener to the track element in React requires a ref and imperative attach/detach. Since CSS transition durations are deterministic constants, `setTimeout(CROSSFADE_OUT_DURATION + 16)` as the phase-advance mechanism is equivalent and substantially simpler. This diverges from the spike's `transitionend`-primary discipline but is correct for the React integration context where durations are not user-tunable at runtime.

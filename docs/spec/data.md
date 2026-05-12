@@ -44,6 +44,7 @@ UIState {
   factsVisible: boolean
   menuOpen: boolean
   menuView: 'actions' | 'reframe' | 'history' | 'sort'
+  transition: 'idle' | 'sorting' | 'fading-out' | 'skeleton' | 'fading-in'
 }
 ```
 
@@ -64,6 +65,7 @@ UIState {
 | `ADD_FRAMING` | `framing: string` | Prepends to `framingHistory`; trims to `MAX_FRAMING_HISTORY` |
 | `APPLY_SORT` | `sortOption: SortOption` | Reorders `entries` by `sortOption.entry_order`; updates `spectrum.anchorPosition` and `ui.activeIndex` to match new positions; sets `spectrum.activeSort`; clears `factsVisible` |
 | `CLEAR_SORT` | — | Restores `entries` to ascending `position` order; updates `anchorPosition` and `activeIndex`; clears `spectrum.activeSort` |
+| `SET_TRANSITION` | `phase: UIState['transition']` | Sets `ui.transition`; drives the animation state machine in `SliderView` and `useFlipAnimation` |
 | `RESET` | — | Returns to `initialState` |
 
 ### State invariants
@@ -201,5 +203,14 @@ All defined in `app/constants.ts`. This table is kept in sync with the file — 
 | `STAR_LAYER_SPEEDS` | `[1.0, 0.5, 0.2]` | Parallax multiplier per layer | U6 |
 | `STAR_RADII` | `[1.5, 1.2, 0.8]` | Star radius px per layer | U6 |
 | `STAR_OPACITIES` | `[0.6, 0.4, 0.3]` | Star opacity per layer | U6 |
+| **Change-state animations** | | | |
+| `SHUFFLE_DURATION` | `800` | FLIP sort animation duration (ms) | Step 18 |
+| `SHUFFLE_STAGGER` | `0` | Per-card stagger delay in FLIP animation (ms) | Step 18 |
+| `SHUFFLE_Z_RANGE` | `0` | Z-axis range for sort animation (reserved) | Step 18 |
+| `CROSSFADE_OUT_DURATION` | `250` | Skeleton fade-out duration (ms) | Step 18 |
+| `CROSSFADE_IN_DURATION` | `350` | Entry cards fade-in duration (ms) | Step 18 |
+| `SKELETON_MIN_DURATION` | `1500` | Minimum skeleton hold before crossfade begins (ms) | Step 18 |
+| `REDUCED_MOTION_DURATION` | `80` | Instant-settle duration for `prefers-reduced-motion` (ms) | Step 18 |
+| `TRANSITION_EASING` | `'cubic-bezier(0.32, 0.72, 0, 1)'` | FLIP animation easing | Step 18 |
 | **Feature flags** | | | |
 | `ENABLE_STAR_FIELD` | `true` | Enables U6 star field canvas | U6 |

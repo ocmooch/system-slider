@@ -29,3 +29,11 @@ Canonical confirmed values across all spikes. All spike artifacts bake these in 
 | U6 | Star opacity — mid | 0.4 | `STAR_OPACITIES[1]` |
 | U6 | Star opacity — background | 0.3 | `STAR_OPACITIES[2]` |
 | U6 | Canvas z-stacking | DOM order (first child) | no explicit z-index |
+| Phase 4 Step 18 | Shuffle duration | 800ms | `SHUFFLE_DURATION` |
+| Phase 4 Step 18 | Shuffle stagger | 0ms | `SHUFFLE_STAGGER` (disabled — simultaneous shuffle preferred) |
+| Phase 4 Step 18 | Shuffle z-range | 0 | `SHUFFLE_Z_RANGE` (disabled — clean translate, no layering) |
+| Phase 4 Step 18 | Cross-fade out duration | 250ms | `CROSSFADE_OUT_DURATION` |
+| Phase 4 Step 18 | Cross-fade in duration | 350ms | `CROSSFADE_IN_DURATION` |
+| Phase 4 Step 18 | Skeleton min duration | 1500ms | `SKELETON_MIN_DURATION` |
+| Phase 4 Step 18 | Reduced-motion duration | 80ms | `REDUCED_MOTION_DURATION` |
+| Phase 4 Step 18 | Transition easing | `cubic-bezier(0.32, 0.72, 0, 1)` | `TRANSITION_EASING` (one shared easing for all change-state transitions) |

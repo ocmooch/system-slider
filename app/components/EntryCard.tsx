@@ -1,31 +1,27 @@
 'use client'
 
 import {
-  SCALE_FALLOFF, OPACITY_FALLOFF, ENTRY_WIDTH,
+  ENTRY_WIDTH,
   IMAGE_SCALE_WHEN_FACTS, FACTS_TRANSITION_DURATION,
 } from '@/app/constants'
 import type { AppEntry } from '@/app/state/types'
 
 interface Props {
   entry: AppEntry
-  distanceFromCenter: number
   isActive: boolean
   factsVisible: boolean
 }
 
-export default function EntryCard({ entry, distanceFromCenter, isActive, factsVisible }: Props) {
-  const absDist = Math.abs(distanceFromCenter)
-  const scale = Math.max(0.4, 1 - absDist * SCALE_FALLOFF)
-  const opacity = Math.max(0.2, 1 - absDist * OPACITY_FALLOFF)
+export default function EntryCard({ entry, isActive, factsVisible }: Props) {
   const showFacts = isActive && factsVisible && !!entry.facts
 
   return (
     <div
+      className="entry-card"
+      data-id={entry.id}
       style={{
         width: ENTRY_WIDTH,
         flexShrink: 0,
-        transform: `scale(${scale})`,
-        opacity,
       }}
     >
       <div style={{
