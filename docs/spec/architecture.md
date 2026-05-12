@@ -187,3 +187,111 @@ Wraps `generateSpectrum` via Next.js `unstable_cache`. Cache key is `[concept, f
 **Mock keys:** `kick-scooter`, `skateboard`, `unicycle` (with and without framing suffix).
 
 **See also:** `app/api/facts/route.ts` | `lib/facts/generate.ts` | `lib/facts/types.ts` | `docs/adr/006-facts-framing-aware.md` | `docs/adr/012-prompt-injection-mitigation.md`
+
+---
+
+## Developer Tooling (Phase 7)
+
+Active only when `NEXT_PUBLIC_DEV_TOOLS=true`. No dev-tooling code affects the production runtime.
+
+---
+
+### TuningContext
+
+**File:** `app/state/TuningContext.tsx`  
+**Provider:** `<TuningProvider>` wraps the full app in `page.tsx`  
+**Hook:** `useTuningContext()` (raw) | `useTuning()` (safe fallback to defaults, at `app/hooks/useTuning.ts`)
+
+Manages two independent slices of dev state:
+
+**Feel values (`TuningValues`)** — runtime-adjustable equivalents of the named constants in `app/constants.ts`. Initialized from those constants via `DEFAULT_TUNING`. The RAF loop in `StarField` reads from refs synced to these values, so changes take effect within one frame without remounting.
+
+**Exit conditions (`ExitConditionRegistry`)** — per-scope evaluation state. Keyed `Record<scopeId, ExitConditionResult[]>`. Each result: `{ id, label, passed: boolean | null, note? }`. Initialized by `TuningPanel` on mount via `initExitConditions(scope, conditions)`. Independent of feel values; not reset by `reset()`.
+
+**Context API:**
+
+| Method | Description |
+|---|---|
+| `set(key, value)` | Update a single `TuningValues` key |
+| `reset()` | Reset all feel values to `DEFAULT_TUNING` |
+| `initExitConditions(scope, conditions)` | Register exit conditions for a scope (call on mount) |
+| `setExitCondition(scope, id, passed, note?)` | Update a single condition's evaluation state |
+| `resetExitConditions(scope)` | Clear all passed/note state for a scope |
+
+**See also:** `app/state/TuningContext.tsx` | `app/hooks/useTuning.ts` | `docs/adr/014-tuning-export-format.md`
+
+---
+
+### TuningPanel
+
+**File:** `app/components/dev/TuningPanel.tsx`  
+**Guard:** `NEXT_PUBLIC_DEV_TOOLS === 'true'` — returns null otherwise  
+**CSS:** `app/globals.css` (dev tuning panel section)
+
+React dev overlay rendered in `page.tsx` outside `AppStateProvider` but inside `TuningProvider`. Structured as collapsible scope blocks (one per component with feel values). Currently active scope: U6 (star field canvas).
+
+**Each ScopeBlock contains:**
+- Feel value sliders/toggles (read from `TuningContext`, write via `set()`)
+- Exit conditions subsection — tri-state evaluator (null / pass / fail) per condition; failure note textarea; scope badge summarizing pass/fail count
+
+**Exit condition definitions** — static, co-located in `TuningPanel.tsx` as `SCOPE_EXIT_CONDITIONS`. Sourced verbatim from each spike's `pre-build.md` exit condition section. Registered into `TuningContext` on mount.
+
+**Export footer** — generates a `TuningExport` JSON payload and copies to clipboard. Also POSTs to `/api/dev/tuning-export` for disk persistence. See TuningExport schema below.
+
+**See also:** `app/components/dev/TuningPanel.tsx` | `app/globals.css`
+
+---
+
+### TuningExport schema
+
+Sentinel: `"schema": "tuning-export/v1"` — used by the `tuning-export-handler` skill to detect and route the payload.
+
+```typescript
+type ExportStatus = 'values-ready' | 'prompt-only' | 'exit-conditions-met' | 'in-progress'
+
+type TuningExport = {
+  schema: 'tuning-export/v1'
+  meta: {
+    timestamp: string             // ISO 8601
+    scope: string                 // e.g. "u6"
+    scope_label: string           // e.g. "star field canvas"
+    context: 'spike' | 'app'
+    artifact_id: string | null    // non-null when context = 'spike'
+  }
+  status: ExportStatus            // auto-suggested from condition state; developer-overridable
+  exit_conditions: {
+    conditions: ExitConditionResult[]
+    all_passed: boolean
+    any_evaluated: boolean
+  }
+  values: {
+    changed: Record<string, unknown>   // keys deviating from DEFAULT_TUNING
+    unchanged: string[]
+    defaults: Record<string, unknown>  // default value for each changed key
+  }
+  prompt: string | null              // developer free-text; required for 'prompt-only'
+}
+```
+
+**Status auto-suggestion logic:**
+- All conditions passed → `exit-conditions-met`
+- Any failed + values changed → `values-ready`
+- Any failed + no values changed → `prompt-only`
+- Any condition unevaluated → `in-progress`
+
+**Session files** written to `docs/tuning-sessions/YYYY-MM-DD-{scope}-{timestamp}.json`.
+
+**See also:** `docs/adr/014-tuning-export-format.md` | `.claude/skills/tuning-export-handler/SKILL.md`
+
+---
+
+### POST /api/dev/tuning-export
+
+**File:** `app/api/dev/tuning-export/route.ts`  
+**Guard:** Returns 404 if `NEXT_PUBLIC_DEV_TOOLS !== 'true'`
+
+Accepts a `TuningExport` JSON body, validates the `schema` sentinel, and writes to `docs/tuning-sessions/YYYY-MM-DD-{scope}-{timestamp}.json`. Creates the directory if absent. Returns `{ path: string }`.
+
+Called silently by `TuningPanel` after clipboard copy — failure is swallowed, clipboard is always the primary delivery mechanism.
+
+**See also:** `app/api/dev/tuning-export/route.ts` | `docs/tuning-sessions/`
