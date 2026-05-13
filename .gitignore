@@ -19,3 +19,4 @@ tsconfig.tsbuildinfo
 # OS noise
 .DS_Store
 Thumbs.db
+public/eruda.js
