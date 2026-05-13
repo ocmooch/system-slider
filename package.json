@@ -1,7 +1,9 @@
 {
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node --env-file-if-exists=.env.local scripts/dev.mjs",
+    "dev:local": "node --env-file-if-exists=.env.local scripts/dev.mjs local",
+    "dev:shared": "node --env-file-if-exists=.env.local scripts/dev.mjs shared",
     "dev:artifacts": "npx serve artifacts -p 3001",
     "build": "next build",
     "start": "next start"
@@ -20,6 +22,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eruda": "^3.4.3",
     "typescript": "^5.0.0"
   }
 }
